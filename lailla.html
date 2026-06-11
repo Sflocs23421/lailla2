@@ -1,0 +1,2670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lailla — Automação de Vendas pelo WhatsApp | Web Xpace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07070F;--bg2:#0C0C1A;--bg3:#111120;
+  --bgd:#030308;
+  --light:#F3F1FF;--light2:#EAE7FF;
+  --p:#8B2FF8;--pl:#AC63FB;--pd:#5A18B0;
+  --pdim:rgba(139,47,248,.11);--pb:rgba(139,47,248,.2);
+  --g:#25D366;--gl:#3AE87A;
+  --w:#ECEAF8;--m:#9B98BB;--m2:#5A587A;
+  --lm:#3A3560;--lm2:#6B6890;
+  --r:14px;--ease:cubic-bezier(.25,.46,.45,.94)
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--w);font-family:'Geist',system-ui,sans-serif;font-weight:400;line-height:1.6;overflow-x:hidden;cursor:none}
+@media(hover:none){body{cursor:auto}}
+::selection{background:var(--pd);color:#fff}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--pd);border-radius:99px}
+
+/* CURSOR */
+#cursor,#cring{position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);will-change:left,top}
+#cursor{width:10px;height:10px;border-radius:50%;background:var(--pl);mix-blend-mode:screen;transition:width .12s,height .12s,background .15s}
+#cring{width:34px;height:34px;border-radius:50%;border:1px solid rgba(172,99,251,.3);z-index:9998;transition:width .22s,height .22s,border-color .22s}
+body.ch #cursor{width:18px;height:18px;background:var(--g)}
+body.ch #cring{width:46px;height:46px;border-color:rgba(37,211,102,.3)}
+body.ck #cursor{width:6px;height:6px}
+@media(hover:none){#cursor,#cring{display:none}}
+
+/* NOISE */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");opacity:.45}
+
+/* ORBS — only on larger screens */
+.orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(90px);animation:drift 16s ease-in-out infinite alternate;will-change:transform}
+.o1{width:600px;height:600px;background:radial-gradient(circle,rgba(139,47,248,.14) 0%,transparent 70%);top:-170px;left:-170px}
+.o2{width:420px;height:420px;background:radial-gradient(circle,rgba(139,47,248,.08) 0%,transparent 70%);bottom:0;right:-100px;animation-direction:alternate-reverse;animation-delay:-7s}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(50px,35px) scale(1.06)}}
+@media(max-width:768px){.orb{display:none}}
+
+/* UTILS */
+.wrap{max-width:1060px;margin:0 auto;padding:0 5%}
+.tag{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--pl);margin-bottom:.8rem}
+.tag.light{color:var(--p)}
+.tag.dk{color:var(--pd)}
+h2{font-size:clamp(1.9rem,3.8vw,3rem);font-weight:800;line-height:1.07;letter-spacing:-.035em}
+h2 em{font-style:normal;background:linear-gradient(135deg,var(--pl),#cc99ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+h2.dark em{background:linear-gradient(135deg,var(--p),var(--pd));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:var(--m);font-size:.96rem;line-height:1.72;max-width:500px}
+.sub.lgt{color:var(--lm)}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.rvl{opacity:0;transform:translateX(-24px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rvl.in{opacity:1;transform:none}
+.rvr{opacity:0;transform:translateX(24px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rvr.in{opacity:1;transform:none}
+/* fallback: if JS fails or is slow, force visible after 3s */
+@keyframes rv-fallback{to{opacity:1;transform:none}}
+.rv,.rvl,.rvr{animation:rv-fallback 0s 3s forwards}
+@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:9px;padding:14px 28px;border-radius:99px;font-weight:700;font-size:.92rem;text-decoration:none;transition:.26s var(--ease);cursor:none;font-family:'Geist',sans-serif;border:none}
+@media(hover:none){.btn{cursor:auto}}
+.btn-p{background:linear-gradient(135deg,var(--pd),var(--p) 55%,var(--pl));color:#fff;box-shadow:0 0 36px rgba(139,47,248,.28)}
+.btn-p:hover{transform:translateY(-3px) scale(1.015);box-shadow:0 0 60px rgba(139,47,248,.48)}
+.btn-p:active{transform:scale(.98)}
+.btn-o{border:1px solid var(--pb)!important;color:var(--m);background:rgba(139,47,248,.04)}
+.btn-o:hover{border-color:var(--pl)!important;color:var(--w);background:var(--pdim)}
+.btn-g{background:var(--g);color:#07070F;font-weight:800;box-shadow:0 0 28px rgba(37,211,102,.24)}
+.btn-g:hover{background:var(--gl);transform:translateY(-3px);box-shadow:0 0 50px rgba(37,211,102,.4)}
+
+/* ════════════════════════ HERO ════════════════════════ */
+#hero-wrap{position:relative;overflow:hidden;background:var(--bg)}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.9}
+#hero{position:relative;z-index:1;min-height:100vh;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;padding:80px 7%;max-width:1200px;margin:0 auto}
+#hero::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(139,47,248,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(139,47,248,.045) 1px,transparent 1px);background-size:54px 54px;pointer-events:none;z-index:0;mask-image:radial-gradient(ellipse 70% 80% at 30% 50%,black 15%,transparent 72%)}
+.hero-copy{position:relative;z-index:1}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(37,211,102,.2);background:rgba(37,211,102,.05);border-radius:99px;padding:5px 14px;font-size:.68rem;font-weight:700;color:var(--g);letter-spacing:.1em;text-transform:uppercase;margin-bottom:1.6rem;animation:up .65s .05s both}
+.hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--g);animation:pdot 2s ease infinite}
+@keyframes pdot{0%,100%{box-shadow:0 0 0 0 rgba(37,211,102,.5)}50%{box-shadow:0 0 0 6px rgba(37,211,102,0)}}
+.hero-h1{font-size:clamp(1.75rem,2.8vw,2.6rem);font-weight:900;line-height:1.1;letter-spacing:-.03em;animation:up .7s .1s both}
+.hero-h1 em{font-style:normal;background:linear-gradient(135deg,var(--pl),#cc99ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{color:var(--m);font-size:.98rem;line-height:1.72;margin-top:1.2rem;max-width:430px;animation:up .7s .2s both}
+.hero-note{color:var(--m2);font-size:.82rem;font-style:italic;margin-top:.65rem;max-width:400px;animation:up .7s .27s both;line-height:1.62}
+.hero-btns{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:2rem;animation:up .7s .34s both}
+.hero-proof{display:flex;align-items:center;gap:.75rem;margin-top:1.8rem;animation:up .7s .4s both}
+.hp-avs{display:flex}
+.hp-av{width:26px;height:26px;border-radius:50%;border:2px solid var(--bg);margin-left:-7px;font-size:.55rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.hp-av:first-child{margin-left:0}
+.hp-text{font-size:.76rem;color:var(--m)}
+.hp-text strong{color:var(--w);font-weight:700}
+/* Phone */
+.hero-vis{position:relative;z-index:1;display:flex;justify-content:center}
+.ph-wrap{position:relative}
+.ph-glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:300px;height:500px;background:radial-gradient(ellipse,rgba(139,47,248,.22) 0%,transparent 70%);pointer-events:none;animation:glow 4s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.7 scale(1)}to{opacity:1;transform:translate(-50%,-50%) scale(1.07)}}
+.phone{width:250px;height:500px;background:linear-gradient(160deg,#14142e,#080814);border-radius:36px;border:1.5px solid rgba(139,47,248,.3);padding:14px 12px;box-shadow:0 46px 110px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.025) inset;position:relative;z-index:1;animation:float 4.5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-14px) rotate(.4deg)}}
+.pnotch{width:64px;height:17px;background:var(--bg);border-radius:0 0 12px 12px;margin:0 auto 11px}
+.pwpp{display:flex;align-items:center;gap:7px;background:rgba(139,47,248,.1);border:1px solid var(--pb);border-radius:11px;padding:7px 9px;margin-bottom:11px}
+.pav{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--pd),var(--p));display:flex;align-items:center;justify-content:center;font-size:.7rem;flex-shrink:0}
+.pname{font-size:.56rem;font-weight:700;color:var(--pl)}
+.pst{font-size:.49rem;color:var(--g);font-weight:600}
+.pmsgs{display:flex;flex-direction:column;gap:5px}
+.pm{display:flex;opacity:0}
+.pm.b{justify-content:flex-start}.pm.u{justify-content:flex-end}
+.pmb{max-width:82%;padding:6px 10px;border-radius:12px;font-size:.6rem;line-height:1.46}
+.pm.b .pmb{background:rgba(139,47,248,.22);color:#d4c5f8;border-bottom-left-radius:2px}
+.pm.u .pmb{background:rgba(37,211,102,.16);color:#aaf0c3;border-bottom-right-radius:2px}
+.ptag{font-size:.53rem;font-weight:700;text-align:center;padding:3px 7px;border-radius:6px;margin:2px 0;opacity:0}
+@keyframes mpop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ════════════════════════ PROBLEMA ════════════════════════ */
+#problema{position:relative;z-index:1;padding:7rem 5% 6rem;background:var(--bg);overflow:hidden}
+#problema::before{content:'';position:absolute;top:-5%;left:-10%;width:55%;height:65%;background:radial-gradient(ellipse,rgba(231,76,60,.055) 0%,transparent 65%);pointer-events:none}
+#problema::after{content:'';position:absolute;bottom:10%;right:-8%;width:45%;height:55%;background:radial-gradient(ellipse,rgba(139,47,248,.045) 0%,transparent 65%);pointer-events:none}
+/* headline */
+.prob-head{text-align:center;max-width:740px;margin:0 auto 2.8rem}
+.prob-head h2{font-size:clamp(2.1rem,4vw,3.4rem);letter-spacing:-.04em;margin-top:.7rem;line-height:1.15}
+.prob-sub{font-size:.97rem;color:var(--m);margin-top:1rem;line-height:1.7;max-width:600px;margin-left:auto;margin-right:auto}
+/* toggle switch */
+.prob-toggle{display:flex;flex-direction:column;align-items:center;margin-bottom:2.4rem;gap:.8rem}
+.pt-label{font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m2)}
+.pt-track{display:inline-flex;background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.1);border-radius:50px;padding:5px;gap:4px;position:relative;transition:border-color .3s}
+@keyframes pt-glow-bad{0%,100%{border-color:rgba(231,76,60,.5);box-shadow:0 0 0 3px rgba(231,76,60,.15)}50%{border-color:rgba(231,76,60,.2);box-shadow:none}}
+@keyframes pt-glow-good{0%,100%{border-color:rgba(139,47,248,.5);box-shadow:0 0 0 3px rgba(139,47,248,.15)}50%{border-color:rgba(139,47,248,.2);box-shadow:none}}
+.pt-track.hint-bad{animation:pt-glow-bad .7s ease-in-out 3}
+.pt-track.hint-good{animation:pt-glow-good .7s ease-in-out 3}
+.pt-btn{font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:.6rem 1.6rem;border-radius:40px;border:none;cursor:pointer;transition:all .28s var(--ease);color:var(--m2);background:transparent;white-space:nowrap;min-height:44px}
+.pt-btn.pt-bad.active{background:#e74c3c;color:#fff;box-shadow:0 4px 20px rgba(231,76,60,.4)}
+.pt-btn.pt-good.active{background:var(--p);color:#fff;box-shadow:0 4px 20px rgba(139,47,248,.4)}
+.pt-hint{font-size:.67rem;color:var(--m);display:flex;align-items:center;gap:.5rem;transition:opacity .5s}
+.pt-hint.hidden{opacity:0;pointer-events:none}
+@keyframes ph-nudge{0%,100%{transform:translateX(0) scale(1)}40%{transform:translateX(5px) scale(1.15)}70%{transform:translateX(-2px) scale(.95)}}
+.pt-hint-arrow{animation:ph-nudge 1.1s ease-in-out infinite;display:inline-block}
+/* journey steps */
+.prob-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem;margin-bottom:2.8rem}
+.ps-item{border-radius:18px;padding:1.6rem 1.3rem;border:1px solid;position:relative;overflow:hidden;transition:border-color .4s,background .4s,box-shadow .4s,transform .25s}
+.ps-item::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;transition:background .4s}
+/* flash on state change */
+@keyframes ps-flash{0%{opacity:.5;transform:scale(.97)}100%{opacity:1;transform:scale(1)}}
+.prob-steps.switching .ps-item{animation:ps-flash .35s ease-out}
+/* bad state */
+.prob-steps.state-bad .ps-item{background:rgba(231,76,60,.04);border-color:rgba(231,76,60,.2)}
+.prob-steps.state-bad .ps-item::before{background:linear-gradient(90deg,#e74c3c,rgba(231,76,60,.1))}
+.prob-steps.state-bad .ps-num{color:#e74c3c}
+.prob-steps.state-bad .ps-outcome{background:rgba(231,76,60,.14);color:#e74c3c;border:1px solid rgba(231,76,60,.3)}
+/* good state */
+.prob-steps.state-good .ps-item{background:rgba(37,211,102,.03);border-color:rgba(37,211,102,.22);box-shadow:0 4px 24px rgba(37,211,102,.06)}
+.prob-steps.state-good .ps-item::before{background:linear-gradient(90deg,var(--g),rgba(37,211,102,.1))}
+.prob-steps.state-good .ps-num{color:var(--g)}
+.prob-steps.state-good .ps-outcome{background:rgba(37,211,102,.12);color:var(--g);border:1px solid rgba(37,211,102,.3)}
+/* step content */
+.ps-num{font-family:'Geist Mono',monospace;font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.8rem;transition:color .4s}
+/* SVG icons */
+.ps-icon{width:42px;height:42px;margin-bottom:.9rem;display:flex;align-items:center;justify-content:center;border-radius:12px;transition:background .4s}
+.prob-steps.state-bad .ps-icon{background:rgba(231,76,60,.12)}
+.prob-steps.state-good .ps-icon{background:rgba(37,211,102,.1)}
+.ps-icon svg{width:22px;height:22px;transition:stroke .4s}
+.prob-steps.state-bad .ps-icon svg{stroke:#e74c3c}
+.prob-steps.state-good .ps-icon svg{stroke:var(--g)}
+/* icon animations */
+@keyframes icon-phone{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-18deg) scale(1.1)}40%{transform:rotate(16deg) scale(1.1)}60%{transform:rotate(-10deg) scale(1.05)}80%{transform:rotate(6deg) scale(1.02)}}
+@keyframes icon-target{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes icon-spin{to{transform:rotate(360deg)}}
+@keyframes icon-coin{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}70%{transform:translateY(-2px)}}
+.ps-item:nth-child(1) .ps-icon svg{animation:icon-phone 2.2s ease-in-out infinite}
+.ps-item:nth-child(2) .ps-icon svg{animation:icon-target 1.6s ease-in-out infinite}
+.ps-item:nth-child(3) .ps-icon .icon-spin{animation:icon-spin 2s linear infinite;transform-origin:center}
+.ps-item:nth-child(4) .ps-icon svg{animation:icon-coin 1.8s ease-in-out infinite}
+.ps-title{font-size:.9rem;font-weight:700;color:var(--w);margin-bottom:.4rem;line-height:1.3}
+.ps-desc{font-size:.73rem;color:var(--m);line-height:1.6;margin-bottom:.8rem}
+.ps-outcome{font-size:.63rem;font-weight:700;padding:.3rem .75rem;border-radius:99px;display:inline-block;transition:all .4s}
+/* show/hide per state */
+.prob-steps.state-good .ps-bad{display:none}
+.prob-steps.state-bad .ps-good{display:none}
+/* big calculator CTA */
+.calc-hero{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,rgba(37,211,102,.07) 0%,rgba(139,47,248,.06) 100%);border:1px solid rgba(37,211,102,.22);padding:3.5rem 3rem;text-align:center;animation:proof-glow 3s ease-in-out infinite}
+.calc-hero::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--g) 40%,rgba(139,47,248,.6) 80%,transparent);pointer-events:none}
+.ch-chart-wrap{position:absolute;bottom:0;left:0;right:0;height:130px;pointer-events:none;opacity:.7}
+.ch-chart-fill{fill:url(#chChartGrad)}
+.ch-chart-line{stroke:rgba(37,211,102,.45);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:700;stroke-dashoffset:700;transition:stroke-dashoffset 2.4s cubic-bezier(.4,0,.2,1)}
+.ch-chart-line.drawn{stroke-dashoffset:0}
+.ch-chart-dot{fill:var(--g);filter:drop-shadow(0 0 5px rgba(37,211,102,.9))}
+.calc-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(37,211,102,.09),transparent 70%);pointer-events:none}
+.calc-hero-tag{font-size:.6rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--g);margin-bottom:1.3rem;display:flex;align-items:center;justify-content:center;gap:.6rem}
+.calc-hero-tag::before,.calc-hero-tag::after{content:'';flex:1;max-width:70px;height:1px;background:rgba(37,211,102,.3)}
+.calc-hero-question{font-size:clamp(1.5rem,3.2vw,2.4rem);font-weight:800;color:var(--w);letter-spacing:-.03em;margin-bottom:.7rem;line-height:1.2}
+.calc-hero-sub{font-size:.95rem;color:var(--m);margin-bottom:2.2rem;line-height:1.65;max-width:520px;margin-left:auto;margin-right:auto}
+.calc-hero-note{font-size:.7rem;color:var(--m2);margin-top:1.1rem}
+/* responsive */
+@media(max-width:860px){.prob-steps{grid-template-columns:1fr 1fr}.calc-hero{padding:2.5rem 2rem}}
+@media(max-width:500px){.prob-steps{grid-template-columns:1fr}.prob-head{text-align:left}.calc-hero{padding:2rem 1.4rem}}
+
+/* ════════════════════════ COMO FUNCIONA — LIGHT ════════════════════════ */
+/* ── Implementação map ── */
+/* ── Implementação: mapa de fluxo — fundo branco ── */
+#como{position:relative;z-index:1;padding:7rem 5% 8rem;background:var(--light);overflow:hidden}
+#como::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(139,47,248,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(139,47,248,.05) 1px,transparent 1px);background-size:52px 52px;pointer-events:none}
+.como-h{text-align:center;max-width:580px;margin:0 auto 3.5rem}
+.como-h h2{color:#1a1740}
+.como-h .sub{color:#5a5878;margin:.8rem auto 0;text-align:center}
+/* track: steps + wires */
+.como-track{display:flex;align-items:flex-start;gap:0;position:relative;z-index:1}
+.como-step{flex:1;display:flex;flex-direction:column;align-items:center;gap:.9rem}
+/* wires */
+.cs-wire{flex:0 0 72px;display:flex;flex-direction:column;align-items:center;padding-top:44px;gap:5px}
+.csw-line{width:100%;height:2px;position:relative;background:rgba(139,47,248,.18);border-radius:1px;overflow:hidden}
+.csw-flow{position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--pl) 50%,transparent);background-size:72px 100%;animation:csw-anim 1.6s linear infinite}
+.cs-wire:nth-child(4) .csw-flow{animation-delay:.8s}
+@keyframes csw-anim{from{background-position:-72px 0}to{background-position:144px 0}}
+.csw-arw{width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:6px solid rgba(139,47,248,.4)}
+/* node badge */
+.cs-node{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(139,47,248,.12),rgba(172,99,251,.06));border:1.5px solid rgba(139,47,248,.3);position:relative;flex-shrink:0}
+.cs-ring{position:absolute;border-radius:50%;border:1px solid rgba(139,47,248,.15)}
+.cs-ring-a{inset:-8px;animation:cs-ring 3s ease-in-out infinite}
+.cs-ring-b{inset:-16px;animation:cs-ring 3s ease-in-out infinite .4s}
+.como-step:nth-child(3) .cs-ring-a{animation-delay:1s}
+.como-step:nth-child(3) .cs-ring-b{animation-delay:1.4s}
+.como-step:nth-child(5) .cs-ring-a{animation-delay:2s}
+.como-step:nth-child(5) .cs-ring-b{animation-delay:2.4s}
+@keyframes cs-ring{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:0;transform:scale(1.22)}}
+.cs-icon{color:var(--p)}
+.cs-week{font-size:.58rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--p)}
+/* animated icons */
+.como-step:nth-child(1) .cs-icon svg{animation:icon-scan 2.5s ease-in-out infinite;transform-origin:center}
+@keyframes icon-scan{0%,100%{transform:translate(0,0) rotate(-4deg)}50%{transform:translate(2px,2px) rotate(4deg)}}
+.como-step:nth-child(3) .cs-icon svg{animation:icon-gear 5s linear infinite;transform-origin:center}
+@keyframes icon-gear{to{transform:rotate(360deg)}}
+.como-step:nth-child(5) .cs-icon svg{animation:icon-float 2s ease-in-out infinite;transform-origin:center}
+@keyframes icon-float{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-6px) rotate(-5deg)}}
+/* step card */
+.cs-card{background:#fff;border:1px solid rgba(139,47,248,.12);border-radius:18px;padding:1.5rem 1.3rem;width:100%;box-shadow:0 2px 16px rgba(139,47,248,.06);transition:border-color .3s,box-shadow .3s,transform .3s var(--ease)}
+.cs-card:hover{border-color:rgba(139,47,248,.28);box-shadow:0 10px 40px rgba(139,47,248,.1);transform:translateY(-5px)}
+.cs-num{font-family:'Geist Mono',monospace;font-size:.58rem;font-weight:700;letter-spacing:.15em;color:#9090b8;margin-bottom:.5rem}
+.cs-title{font-size:1rem;font-weight:800;color:#1a1740;margin-bottom:.45rem;line-height:1.3}
+.cs-desc{font-size:.7rem;color:#5a5878;line-height:1.55;margin-bottom:.85rem}
+.cs-items{list-style:none;display:flex;flex-direction:column;gap:.38rem}
+.cs-items li{font-size:.67rem;color:#6a6890;display:flex;align-items:flex-start;gap:.5rem;line-height:1.4}
+.cs-items li::before{content:'';width:5px;height:5px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--pl));flex-shrink:0;margin-top:.28rem}
+/* stats row */
+.como-stats{display:flex;align-items:stretch;justify-content:center;margin-top:3rem;background:#fff;border:1px solid rgba(139,47,248,.1);border-radius:16px;overflow:hidden;flex-wrap:wrap;box-shadow:0 2px 16px rgba(139,47,248,.06)}
+.cs-stat{padding:1.2rem 2rem;text-align:center;flex:1;min-width:120px}
+.cs-stat-num{font-family:'Geist Mono',monospace;font-size:1.8rem;font-weight:900;color:var(--p);line-height:1;letter-spacing:-.03em}
+.cs-stat-lbl{font-size:.6rem;color:#6a6890;margin-top:.25rem;font-weight:600;letter-spacing:.04em;line-height:1.4}
+.cs-stat-sep{width:1px;background:rgba(139,47,248,.1);align-self:stretch}
+/* plano proof CTA — verde, centralizado, gráfico animado */
+.plano-proof{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(37,211,102,.1) 0%,rgba(37,211,102,.04) 55%,rgba(139,47,248,.06) 100%);border:1.5px solid rgba(37,211,102,.32);border-radius:22px;padding:3rem 2.5rem 2.8rem;margin-top:2rem;animation:proof-glow 3s ease-in-out infinite}
+@keyframes proof-glow{0%,100%{box-shadow:0 0 0 0 rgba(37,211,102,0);border-color:rgba(37,211,102,.32)}50%{box-shadow:0 0 36px rgba(37,211,102,.14),0 0 0 7px rgba(37,211,102,.04);border-color:rgba(37,211,102,.58)}}
+.plano-proof::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--g) 40%,rgba(139,47,248,.6) 80%,transparent)}
+/* animated chart bg */
+.pp-chart-wrap{position:absolute;bottom:0;left:0;right:0;height:130px;pointer-events:none;opacity:.8}
+.pp-chart-fill{fill:url(#ppChartGrad)}
+.pp-chart-line{stroke:rgba(37,211,102,.5);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:700;stroke-dashoffset:700;transition:stroke-dashoffset 2.4s cubic-bezier(.4,0,.2,1)}
+.pp-chart-line.drawn{stroke-dashoffset:0}
+.pp-chart-dot{fill:var(--g);filter:drop-shadow(0 0 5px rgba(37,211,102,.9))}
+/* content */
+.pp-tag{display:inline-flex;align-items:center;gap:.45rem;font-size:.58rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--g);margin-bottom:.7rem;position:relative}
+.pp-dot{width:6px;height:6px;border-radius:50%;background:var(--g);animation:pdot 1.4s ease infinite;flex-shrink:0}
+.pp-title{font-size:clamp(1.2rem,2.6vw,1.7rem);font-weight:900;color:var(--w);line-height:1.2;margin-bottom:.55rem;position:relative;max-width:560px}
+.pp-sub{font-size:.74rem;color:var(--m);line-height:1.65;margin-bottom:1.5rem;max-width:460px;position:relative}
+.pp-cta-row{display:flex;align-items:center;justify-content:center;gap:.9rem;flex-wrap:wrap;position:relative}
+.pp-hint{font-size:.6rem;color:rgba(37,211,102,.65)}
+.pp-note{font-size:.6rem;color:var(--m2)}
+.pp-left{width:100%}
+.pp-icon-wrap{display:none}
+@media(max-width:500px){
+  .plano-proof{padding:2.2rem 1.5rem 2.5rem}
+}
+/* mobile: jornada vertical */
+@media(max-width:820px){
+  .como-track{flex-direction:column;align-items:center;gap:0}
+  .como-step{width:100%;max-width:480px;flex-direction:column;align-items:center}
+  .cs-wire{flex:none;width:2px;height:44px;display:flex;flex-direction:column;align-items:center;padding-top:0;gap:4px}
+  .csw-line{width:2px;height:100%;position:relative;background:rgba(139,47,248,.18);overflow:hidden}
+  .csw-flow{background:linear-gradient(180deg,transparent,var(--pl) 50%,transparent);background-size:100% 44px;animation:csw-anim-v 1.6s linear infinite}
+  @keyframes csw-anim-v{from{background-position:0 -44px}to{background-position:0 88px}}
+  .csw-arw{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid rgba(139,47,248,.4);border-bottom:none}
+  .como-stats{flex-wrap:wrap}
+  .cs-stat-sep{display:none}
+  .cs-stat{min-width:50%}
+  .plano-proof{flex-direction:column;gap:1.2rem;padding:1.4rem}
+  .pp-right{width:100%}
+  .pp-right .btn{width:100%;justify-content:center}
+}
+.timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative}
+.timeline::before{content:'';position:absolute;top:32px;left:calc(16.6% + 32px);right:calc(16.6% + 32px);height:2px;background:linear-gradient(90deg,var(--p),#a855f7);z-index:0;overflow:hidden}
+.timeline::before{background-size:200% 100%;animation:shimmer 2s linear infinite;background-image:linear-gradient(90deg,var(--pd) 0%,var(--pl) 50%,var(--pd) 100%)}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.tl-card{background:#fff;border:1px solid rgba(139,47,248,.14);border-radius:16px;padding:2rem 1.6rem;position:relative;z-index:1;margin:0 .5rem;transition:.3s var(--ease);box-shadow:0 2px 20px rgba(139,47,248,.06)}
+.tl-card:hover{border-color:rgba(139,47,248,.3);transform:translateY(-6px);box-shadow:0 12px 40px rgba(139,47,248,.12)}
+.tl-num{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--pd),var(--p));display:flex;align-items:center;justify-content:center;font-family:'Geist Mono',monospace;font-weight:700;font-size:1rem;color:#fff;margin-bottom:1.5rem;box-shadow:0 0 0 6px rgba(139,47,248,.1)}
+.tl-week{font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--p);margin-bottom:.4rem}
+.tl-title{font-size:1rem;font-weight:800;color:#1a1740;margin-bottom:.5rem;letter-spacing:-.015em}
+.tl-desc{font-size:.83rem;color:var(--lm);line-height:1.65}
+.tl-items{list-style:none;margin-top:.9rem;display:flex;flex-direction:column;gap:.35rem}
+.tl-items li{font-size:.78rem;color:var(--lm2);display:flex;gap:.5rem;align-items:flex-start}
+.tl-items li::before{content:'·';color:var(--p);font-weight:900;flex-shrink:0}
+
+/* ════════════════════════ DASHBOARD ════════════════════════ */
+#dashboard{position:relative;z-index:1;padding:7rem 5%;background:var(--bg);overflow:hidden}
+.dash-h{text-align:center;max-width:560px;margin:0 auto 3.2rem}
+.dash-frame{background:rgba(12,12,26,.96);border:1px solid rgba(139,47,248,.2);border-radius:16px;overflow:hidden;box-shadow:0 46px 110px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.02) inset}
+.dash-bar{display:flex;align-items:center;gap:.55rem;padding:.75rem 1.2rem;background:rgba(139,47,248,.06);border-bottom:1px solid rgba(139,47,248,.1)}
+.dash-dots span{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:3px}
+.dash-dots span:nth-child(1){background:#FF5F56}.dash-dots span:nth-child(2){background:#FFBD2E}.dash-dots span:nth-child(3){background:#27C93F}
+.dash-title{font-family:'Geist Mono',monospace;font-size:.65rem;color:var(--m2);flex:1;text-align:center}
+.dash-live{display:flex;align-items:center;gap:5px;font-size:.64rem;color:var(--g);font-weight:700}
+.ld{width:5px;height:5px;border-radius:50%;background:var(--g);animation:pdot 1.8s ease infinite}
+.dash-body{display:grid;grid-template-columns:210px 1fr 200px;min-height:360px}
+.dash-contacts{border-right:1px solid rgba(139,47,248,.08);padding:.7rem 0;background:rgba(0,0,0,.17)}
+.dc-t{font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m2);padding:0 .9rem .45rem}
+.ci{display:flex;align-items:center;gap:.55rem;padding:.5rem .9rem;transition:background .16s;position:relative;cursor:default}
+.ci:hover,.ci.act{background:rgba(139,47,248,.09)}
+.ci.act::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--pl)}
+.ci-av{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.58rem;font-weight:700}
+.ci-info{flex:1;min-width:0}
+.ci-n{font-size:.66rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-p{font-size:.54rem;color:var(--m2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.ci-m{text-align:right;flex-shrink:0}
+.ci-t{font-size:.5rem;color:var(--m2)}
+.ci-b{font-size:.5rem;font-weight:700;padding:1px 5px;border-radius:99px;margin-top:2px;display:inline-block}
+.dash-chat{display:flex;flex-direction:column;background:rgba(4,4,14,.35)}
+.dch{display:flex;align-items:center;gap:.65rem;padding:.7rem 1rem;border-bottom:1px solid rgba(139,47,248,.08)}
+.dch-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--pd),var(--p));display:flex;align-items:center;justify-content:center;font-size:.72rem;flex-shrink:0}
+.dch-n{font-size:.72rem;font-weight:700}
+.dch-s{font-size:.56rem;color:var(--g);font-weight:500}
+.dch-tag{margin-left:auto;background:rgba(139,47,248,.12);border:1px solid var(--pb);color:var(--pl);font-size:.56rem;font-weight:700;padding:2px 7px;border-radius:99px}
+.dmsgs{flex:1;padding:.9rem;display:flex;flex-direction:column;gap:.5rem;overflow:hidden}
+.hm{display:flex;opacity:0}
+.hm.b{justify-content:flex-start}.hm.u{justify-content:flex-end}
+.hmb{max-width:75%;padding:6px 10px;border-radius:11px;font-size:.66rem;line-height:1.44}
+.hm.b .hmb{background:rgba(139,47,248,.19);color:#d4c5f8;border-bottom-left-radius:2px}
+.hm.u .hmb{background:rgba(37,211,102,.14);color:#aaf0c3;border-bottom-right-radius:2px}
+.dinp{display:flex;align-items:center;gap:.55rem;padding:.6rem 1rem;border-top:1px solid rgba(139,47,248,.08)}
+.dinput{flex:1;background:rgba(139,47,248,.06);border:1px solid rgba(139,47,248,.12);border-radius:99px;padding:5px 11px;font-size:.66rem;color:var(--w);font-family:'Geist',sans-serif;outline:none}
+.dsend{width:24px;height:24px;border-radius:50%;background:var(--p);display:flex;align-items:center;justify-content:center;cursor:default;border:none;color:#fff;font-size:.7rem}
+.dash-metrics{border-left:1px solid rgba(139,47,248,.08);padding:.9rem;background:rgba(0,0,0,.1);display:flex;flex-direction:column;gap:.75rem}
+.dm-h{font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m2)}
+.dmc{background:rgba(139,47,248,.07);border:1px solid rgba(139,47,248,.12);border-radius:9px;padding:.65rem .85rem}
+.dmc-l{font-size:.56rem;color:var(--m2);margin-bottom:.22rem}
+.dmc-v{font-size:1.2rem;font-weight:800;letter-spacing:-.025em}
+.dmc-v.pp{color:var(--pl)}.dmc-v.gg{color:var(--g)}
+.dmc-s{font-size:.54rem;color:var(--m2);margin-top:1px}
+.dmc-bar{height:3px;background:rgba(255,255,255,.05);border-radius:99px;margin-top:.45rem;overflow:hidden}
+.dmc-fill{height:100%;border-radius:99px}
+.dmc-fill.fp{background:linear-gradient(90deg,var(--p),var(--pl))}
+.dmc-fill.fg{background:linear-gradient(90deg,var(--g),var(--gl))}
+.ai-on{display:flex;align-items:center;gap:.45rem;font-size:.58rem;color:var(--g);font-weight:700;padding:.4rem .65rem;background:rgba(37,211,102,.05);border:1px solid rgba(37,211,102,.12);border-radius:7px}
+.mchart{display:flex;gap:3px;align-items:flex-end;height:34px;margin-top:.35rem}
+.mb{flex:1;border-radius:2px 2px 0 0;background:rgba(139,47,248,.2)}
+.mb.t{background:linear-gradient(180deg,var(--pl),rgba(139,47,248,.45))}
+
+/* ════════════════════════ DEMO PHONES ════════════════════════ */
+#demo{position:relative;z-index:1;padding:7rem 5%;background:var(--bg2);overflow:hidden}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+.demo-pts{display:flex;flex-direction:column;gap:.5rem;margin-top:1.5rem}
+.dp{display:flex;align-items:center;gap:.75rem;font-size:.86rem;color:var(--m)}
+.dp-arrow{color:var(--pl);font-weight:800;flex-shrink:0}
+.demo-phones{display:flex;gap:1rem;justify-content:center;align-items:flex-end}
+.dph{width:155px;flex-shrink:0;background:linear-gradient(160deg,#14142e,#080814);border-radius:26px;border:1.5px solid rgba(139,47,248,.26);overflow:hidden;box-shadow:0 32px 60px rgba(0,0,0,.48),0 0 0 1px rgba(255,255,255,.02) inset;transition:.3s var(--ease)}
+.dph:hover{transform:translateY(-8px)!important;border-color:rgba(172,99,251,.45);box-shadow:0 42px 80px rgba(139,47,248,.2)}
+.dph-1{animation:fl1 4.5s ease-in-out infinite}
+.dph-2{animation:fl2 5s ease-in-out 1s infinite;margin-bottom:18px}
+.dph-3{animation:fl1 4s ease-in-out .6s infinite}
+@keyframes fl1{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+@keyframes fl2{0%,100%{transform:translateY(-18px)}50%{transform:translateY(-7px)}}
+.dh{padding:7px 8px 4px;display:flex;align-items:center;gap:4px;border-bottom:1px solid rgba(139,47,248,.1)}
+.da{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.52rem;font-weight:700;flex-shrink:0}
+.dn{font-size:.52rem;font-weight:700;color:var(--pl)}
+.ds{font-size:.45rem;color:var(--g);font-weight:600}
+.dtag{font-size:.44rem;font-weight:700;padding:1px 5px;border-radius:99px;margin-left:auto}
+.dmsgs2{padding:6px;display:flex;flex-direction:column;gap:3px;min-height:160px}
+.dstage{font-size:.5rem;font-weight:700;text-align:center;padding:2px 5px;border-radius:5px;margin:2px 0}
+.dm2{display:flex}
+.dm2.b{justify-content:flex-start}.dm2.u{justify-content:flex-end}
+.dmb2{max-width:88%;padding:4px 7px;border-radius:8px;font-size:.54rem;line-height:1.4}
+.dm2.b .dmb2{background:rgba(139,47,248,.2);color:#d0c5f5;border-bottom-left-radius:2px}
+.dm2.u .dmb2{background:rgba(37,211,102,.14);color:#aaf0c3;border-bottom-right-radius:2px}
+
+/* ════════════════════════ PARA QUEM ════════════════════════ */
+.pq-layout{max-width:880px;margin:0 auto}
+.pq-header{text-align:center;margin-bottom:4rem}
+.pq-cols{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start}
+.pq-block h3{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pl);margin-bottom:1.4rem}
+.pq-list{display:flex;flex-direction:column;gap:1.2rem}
+.pq-item{padding-bottom:1.2rem;border-bottom:1px solid rgba(139,47,248,.1)}
+.pq-item:last-child{border:none;padding-bottom:0}
+.pq-n{font-size:.94rem;font-weight:700;color:var(--w);margin-bottom:.25rem;letter-spacing:-.01em}
+.pq-d{font-size:.84rem;color:var(--m);line-height:1.62}
+.results-col{display:flex;flex-direction:column;gap:.85rem}
+.rc{display:flex;align-items:center;gap:.9rem;padding:.7rem 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.rc:last-child{border:none}
+.rc-icon{font-size:.9rem;font-weight:900;width:20px;text-align:center;flex-shrink:0}
+.rc-icon.u{color:var(--pl)}.rc-icon.d{color:var(--g)}
+.rc-text{font-size:.86rem;color:var(--m);line-height:1.5}
+.rc-text strong{color:var(--w);font-weight:600;display:block;font-size:.88rem}
+
+/* ════════════════════════ PROVA ════════════════════════ */
+#prova{position:relative;z-index:1;padding:7rem 5%;background:var(--bg2)}
+.prova-h{text-align:center;max-width:520px;margin:0 auto 3rem}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.tc{background:var(--bg2);border:1px solid rgba(139,47,248,.13);border-radius:var(--r);padding:1.7rem;transition:.3s var(--ease);position:relative;overflow:hidden}
+.tc:hover{transform:translateY(-5px);border-color:var(--pb)}
+.tc::after{content:'\201C';position:absolute;top:-8px;right:12px;font-size:5.5rem;color:rgba(139,47,248,.06);line-height:1;pointer-events:none;font-family:Georgia,serif}
+.t-s{color:#F59E0B;font-size:.74rem;letter-spacing:3px;margin-bottom:.75rem}
+.t-q{font-size:.87rem;color:var(--w);line-height:1.67;margin-bottom:1.2rem;opacity:.88}
+.t-a{display:flex;align-items:center;gap:8px}
+.t-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--pd),var(--p));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.72rem;flex-shrink:0}
+.t-n{font-weight:700;font-size:.78rem}
+.t-r{font-size:.68rem;color:var(--pl)}
+
+/* ════════════════════════ INVESTIMENTO — DINÂMICO ════════════════════════ */
+#plano{position:relative;z-index:1;padding:7rem 5%;background:var(--bg3)}
+.plano-h{text-align:center;max-width:540px;margin:0 auto 4rem}
+.plano-layout{display:grid;grid-template-columns:1fr 420px;gap:3.5rem;align-items:start;max-width:960px;margin:0 auto}
+/* Left: price + features */
+.plan-left{}
+.plan-price-box{background:linear-gradient(160deg,rgba(139,47,248,.1),var(--bg2) 60%);border:1px solid rgba(139,47,248,.3);border-radius:18px;padding:2.4rem 2.2rem;margin-bottom:1.2rem;position:relative;overflow:hidden}
+.plan-price-box::before{content:'';position:absolute;top:-1px;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,var(--pl),transparent)}
+.ppb-tag{font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--pl);margin-bottom:1rem;display:block}
+.ppb-name{font-size:1.3rem;font-weight:800;letter-spacing:-.025em;margin-bottom:.3rem}
+.ppb-desc{font-size:.84rem;color:var(--m);line-height:1.6;max-width:320px;margin-bottom:2rem}
+.price-row{display:flex;gap:2.5rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.pr-block{}
+.pr-lbl{font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--m2);margin-bottom:3px}
+.pr-val{font-size:2rem;font-weight:900;line-height:1;letter-spacing:-.03em}
+.pr-val sup{font-size:.85rem;vertical-align:top;margin-top:5px;font-weight:600}
+.pr-note{font-size:.67rem;color:var(--m2);margin-top:2px}
+.pr-sep{width:1px;background:rgba(139,47,248,.18);align-self:stretch}
+.plan-cta-inner{display:flex;flex-direction:column;gap:.7rem}
+.plan-cta-inner a{justify-content:center;font-size:.95rem;padding:14px}
+/* Feature list with hover states */
+.feat-list{background:var(--bg2);border:1px solid rgba(139,47,248,.13);border-radius:14px;overflow:hidden}
+.feat-item{display:flex;align-items:center;gap:.9rem;padding:.9rem 1.2rem;border-bottom:1px solid rgba(139,47,248,.07);transition:background .18s,border-color .18s;cursor:none}
+@media(hover:none){.feat-item{cursor:auto}}
+.feat-item:last-child{border:none}
+.feat-item:hover{background:rgba(139,47,248,.06);border-color:rgba(139,47,248,.15)}
+.fi-ico{width:30px;height:30px;border-radius:9px;background:var(--pdim);border:1px solid var(--pb);display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0;transition:background .18s}
+.feat-item:hover .fi-ico{background:rgba(139,47,248,.18)}
+.fi-text{font-size:.83rem;color:var(--m);transition:color .18s}
+.feat-item:hover .fi-text{color:var(--w)}
+.fi-check{margin-left:auto;color:var(--g);font-size:.85rem;font-weight:700;flex-shrink:0}
+/* Right: value reinforcement */
+.plan-right{position:sticky;top:100px}
+.prv-card{background:var(--bg2);border:1px solid var(--pb);border-radius:16px;padding:2rem 1.8rem;margin-bottom:1.2rem}
+.prv-title{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--m2);margin-bottom:1.2rem}
+.prv-stat{display:flex;justify-content:space-between;align-items:center;padding:.65rem 0;border-bottom:1px solid rgba(139,47,248,.07)}
+.prv-stat:last-child{border:none}
+.prv-label{font-size:.82rem;color:var(--m)}
+.prv-val{font-size:.9rem;font-weight:800;color:var(--pl)}
+.prv-val.g{color:var(--g)}
+.timeline-mini{display:flex;flex-direction:column;gap:.55rem;margin-top:.2rem}
+.tm-row{display:flex;align-items:center;gap:.7rem}
+.tm-num{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--pd),var(--p));display:flex;align-items:center;justify-content:center;font-size:.58rem;font-weight:700;color:#fff;flex-shrink:0}
+.tm-text{font-size:.78rem;color:var(--m)}
+.tm-text strong{color:var(--w);font-weight:600}
+
+/* ════════════════════════ PROVA SOCIAL — REDESIGN ════════════════════════ */
+.prova-h{text-align:center;max-width:560px;margin:0 auto 4rem}
+.tg{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:1.4rem;align-items:start;max-width:980px;margin:0 auto}
+.tc{background:linear-gradient(160deg,rgba(139,47,248,.08),var(--bg) 80%);border:1px solid rgba(139,47,248,.16);border-radius:18px;padding:1.8rem}
+.tc.tc-feat{background:linear-gradient(160deg,rgba(139,47,248,.14),rgba(139,47,248,.04));border-color:var(--pl);box-shadow:0 0 60px rgba(139,47,248,.1)}
+.t-result{font-size:3.4rem;font-weight:900;line-height:1;letter-spacing:-.04em;background:linear-gradient(135deg,var(--pl),#cc99ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.5rem}
+.tc-feat .t-result{font-size:4rem}
+.t-result-lbl{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m2);margin-bottom:1.4rem}
+.t-s{color:#F59E0B;font-size:.8rem;letter-spacing:.06em;margin-bottom:.9rem}
+.t-q{color:var(--m);font-size:.86rem;line-height:1.7;margin-bottom:1.3rem;font-style:italic}
+.tc-feat .t-q{font-size:.9rem}
+.t-a{display:flex;align-items:center;gap:.65rem}
+.t-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--pd),var(--p));display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0}
+.t-n{font-size:.82rem;font-weight:700;color:var(--w)}
+.t-r{font-size:.72rem;color:var(--g);font-weight:600}
+@media(max-width:860px){.tg{grid-template-columns:1fr;max-width:480px}}
+
+/* ════════════════════════ FAQ ════════════════════════ */
+#faq{position:relative;z-index:1;padding:6rem 5%;background:var(--bg2)}
+.faq-h{text-align:center;max-width:500px;margin:0 auto 3rem}
+.faq-list{max-width:700px;margin:0 auto}
+.faq-item{border-bottom:1px solid rgba(139,47,248,.1);overflow:hidden}
+.faq-item:first-child{border-top:1px solid rgba(139,47,248,.1)}
+.faq-q{width:100%;background:none;border:none;color:var(--w);font-family:'Geist',sans-serif;font-size:.94rem;font-weight:600;text-align:left;padding:1.2rem 0;display:flex;justify-content:space-between;align-items:center;gap:1rem;cursor:none;transition:color .2s}
+@media(hover:none){.faq-q{cursor:pointer}}
+.faq-q:hover{color:var(--pl)}
+.faq-ic{width:20px;height:20px;border-radius:50%;background:rgba(139,47,248,.12);border:1px solid rgba(139,47,248,.25);display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0;transition:transform .25s,background .25s}
+.faq-item.open .faq-ic{transform:rotate(45deg);background:rgba(139,47,248,.25)}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s ease}
+.faq-item.open .faq-a{max-height:200px}
+.faq-a p{color:var(--m);font-size:.88rem;line-height:1.72;padding-bottom:1.2rem}
+.faq-a strong{color:var(--w)}
+
+/* ════════════════════════ CTA — WHATSAPP FUNNEL ════════════════════════ */
+.cta-journey{display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:360px;margin:0 auto 2.5rem}
+.cj-step{display:flex;flex-direction:column;align-items:center;gap:.45rem;background:rgba(255,255,255,.025);border:1px solid rgba(139,47,248,.14);border-radius:16px;padding:1.1rem .8rem}
+.cj-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.25rem}
+.cj-lbl{font-size:.64rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--m2);text-align:center}
+.cj-arrow{display:none}
+
+/* ════════════════════════ GARANTIA — REDESIGN ════════════════════════ */
+#garantia{position:relative;z-index:1;background:var(--bgd);padding:8rem 5%;overflow:hidden}
+#garantia::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 100%,rgba(139,47,248,.09),transparent 65%);pointer-events:none}
+#garantia::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(139,47,248,.3),transparent)}
+.gar-wrap{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;position:relative;z-index:1}
+/* Left: statement */
+.gar-left{}
+.gar-eyebrow{display:flex;align-items:center;gap:.6rem;margin-bottom:1.5rem}
+.gar-eyebrow-line{width:28px;height:2px;background:linear-gradient(90deg,var(--pl),transparent);border-radius:99px}
+.gar-left h2{font-size:clamp(1.9rem,3.5vw,2.9rem);margin-bottom:1.4rem}
+.gar-left p{color:var(--m);font-size:.94rem;line-height:1.78;margin-bottom:1rem}
+.gar-left p strong{color:var(--w)}
+.gar-stat-row{display:flex;gap:2rem;margin:2.2rem 0 2.6rem;flex-wrap:wrap}
+.gar-stat{display:flex;flex-direction:column;gap:.2rem}
+.gar-stat-val{font-size:1.8rem;font-weight:900;letter-spacing:-.04em;background:linear-gradient(135deg,var(--pl),#cc99ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.gar-stat-lbl{font-size:.68rem;font-weight:600;color:var(--m2);letter-spacing:.04em}
+.gar-btns{display:flex;gap:.8rem;flex-wrap:wrap}
+/* Right: commitment cards */
+.gar-cards{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+.gar-card{background:rgba(255,255,255,.02);border:1px solid rgba(139,47,248,.14);border-radius:16px;padding:1.4rem 1.3rem;transition:background .22s,border-color .22s,transform .22s;position:relative;overflow:hidden}
+.gar-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,var(--pl),transparent);border-radius:99px}
+.gar-card:hover{background:rgba(139,47,248,.07);border-color:rgba(172,99,251,.28);transform:translateY(-3px)}
+.gar-card-icon{width:36px;height:36px;border-radius:10px;background:rgba(139,47,248,.12);border:1px solid rgba(139,47,248,.22);display:flex;align-items:center;justify-content:center;font-size:1rem;margin-bottom:.9rem}
+.gar-card-title{font-size:.84rem;font-weight:700;color:var(--w);margin-bottom:.35rem;letter-spacing:-.01em}
+.gar-card-desc{font-size:.74rem;color:var(--m2);line-height:1.55}
+/* Responsive */
+@media(max-width:860px){
+  .gar-wrap{grid-template-columns:1fr;gap:3rem}
+  .gar-cards{grid-template-columns:1fr 1fr}
+  .gar-stat-row{gap:1.4rem}
+}
+@media(max-width:500px){
+  .gar-cards{grid-template-columns:1fr 1fr;gap:.6rem}
+  .gar-card{padding:1.1rem 1rem}
+  .gar-card-icon{width:30px;height:30px;font-size:.85rem}
+  .gar-stat-row{gap:1rem}
+  .gar-stat-val{font-size:1.4rem}
+  .gar-btns{flex-direction:column}
+  .gar-btns .btn{justify-content:center}
+}
+
+/* ════════════════════════ CTA ════════════════════════ */
+#cta{position:relative;z-index:1;padding:7rem 5%;text-align:center;background:var(--bg)}
+.cta-box{max-width:620px;margin:0 auto;background:linear-gradient(160deg,rgba(139,47,248,.09),var(--bg2) 60%);border:1px solid rgba(139,47,248,.26);border-radius:20px;padding:3.2rem 2.8rem;position:relative;overflow:hidden}
+.cta-box::before{content:'';position:absolute;top:-1px;left:18%;right:18%;height:1px;background:linear-gradient(90deg,transparent,var(--pl),transparent)}
+.cta-box h2{margin-bottom:.8rem}
+.cta-sub{color:var(--m);margin-bottom:2rem;font-size:.92rem}
+.f-row{display:flex;gap:.65rem;flex-wrap:wrap}
+.fi{flex:1;min-width:140px;background:rgba(255,255,255,.04);border:1px solid var(--pb);border-radius:9px;padding:12px 14px;color:var(--w);font-family:'Geist',sans-serif;font-size:.87rem;outline:none;transition:.16s;cursor:none}
+@media(hover:none){.fi{cursor:auto}}
+.fi::placeholder{color:var(--m2)}
+.fi:focus{border-color:var(--pl);box-shadow:0 0 0 3px rgba(139,47,248,.09)}
+.fsub{background:linear-gradient(135deg,var(--pd),var(--p),var(--pl));color:#fff;padding:12px 22px;border-radius:9px;font-weight:800;font-size:.87rem;border:none;cursor:none;font-family:'Geist',sans-serif;box-shadow:0 0 26px rgba(139,47,248,.28);transition:.26s var(--ease);white-space:nowrap}
+@media(hover:none){.fsub{cursor:auto}}
+.fsub:hover{transform:translateY(-2px);box-shadow:0 0 44px rgba(139,47,248,.48)}
+.fpriv{font-size:.68rem;color:var(--m2);margin-top:.65rem;opacity:.65}
+
+/* FOOTER */
+footer{position:relative;z-index:1;border-top:1px solid rgba(139,47,248,.08);padding:1.8rem 5%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;background:var(--bg)}
+.fl{font-weight:900;font-size:1.2rem;letter-spacing:-.03em}
+.fl span{color:var(--pl)}
+.fc{font-size:.72rem;color:var(--m2)}
+.fw{display:inline-flex;align-items:center;gap:6px;color:var(--g);text-decoration:none;font-weight:700;font-size:.76rem;background:rgba(37,211,102,.06);border:1px solid rgba(37,211,102,.15);padding:6px 13px;border-radius:99px;transition:.2s;cursor:none}
+@media(hover:none){.fw{cursor:auto}}
+.fw:hover{background:rgba(37,211,102,.1)}
+
+/* WPP FLOAT */
+.wf{position:fixed;bottom:24px;right:24px;z-index:50;width:58px;height:58px;border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:none;transition:transform .2s var(--ease);filter:drop-shadow(0 4px 16px rgba(37,211,102,.5))}
+.wf:hover{transform:scale(1.12)}
+.wf:hover .wf-icon{animation:wfwiggle .4s ease}
+@media(hover:none){.wf{cursor:auto}}
+.wf-ring{position:absolute;inset:-1px;border-radius:50%;border:2px solid rgba(37,211,102,.55);animation:wfring 2.4s ease-out infinite}
+.wf-ring2{animation-delay:.8s}
+.wf-icon{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;animation:wfbounce 3s ease-in-out infinite}
+@keyframes wfring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.65);opacity:0}}
+@keyframes wfbounce{0%,100%{transform:translateY(0) rotate(0deg)}20%{transform:translateY(-3px) rotate(-5deg)}40%{transform:translateY(-5px) rotate(5deg)}60%{transform:translateY(-2px) rotate(-3deg)}80%{transform:translateY(0) rotate(0deg)}}
+@keyframes wfwiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+
+/* SECTION TRANSITIONS */
+.section-fade-dark{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%)}
+.section-fade-light{background:linear-gradient(180deg,var(--bg2) 0%,var(--light) 100%)}
+.section-fade-back{background:linear-gradient(180deg,var(--light) 0%,var(--bg) 100%)}
+
+/* ════════════════════════ PARA QUEM ════════════════════════ */
+#paraquem{position:relative;z-index:1;padding:7rem 5% 8rem;background:var(--bg2);overflow:hidden}
+#paraquem::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 0%,rgba(139,47,248,.06),transparent 65%);pointer-events:none}
+.pq-head{text-align:center;max-width:580px;margin:0 auto 2.5rem}
+/* Tab selector */
+.pq-tabs{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem}
+.pq-tab{padding:.6rem 1.3rem;border-radius:99px;font-size:.82rem;font-weight:700;color:var(--m2);background:rgba(255,255,255,.03);border:1px solid rgba(139,47,248,.12);cursor:pointer;transition:.25s var(--ease);letter-spacing:.01em;min-height:44px;display:inline-flex;align-items:center}
+.pq-tab:hover{color:var(--m);border-color:rgba(139,47,248,.35)}
+.pq-tab.active{color:#fff;background:linear-gradient(135deg,var(--pd),var(--p));border-color:transparent;box-shadow:0 0 20px rgba(139,47,248,.28)}
+/* Hint below tabs */
+.pq-hint{text-align:center;font-size:.68rem;color:var(--m2);margin-bottom:2rem;transition:opacity .4s}
+.pq-hint.hidden{opacity:0;pointer-events:none}
+/* Panel */
+.pq-stage{position:relative}
+.pq-panel{display:none}
+.pq-panel.active{display:block;animation:pq-in .45s cubic-bezier(.22,1,.36,1)}
+@keyframes pq-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* Situation bar */
+.pq-situation{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.16);border-radius:14px;padding:1.1rem 1.4rem;margin-bottom:1.2rem;display:flex;align-items:center;gap:.8rem}
+.pq-sit-dot{width:8px;height:8px;border-radius:50%;background:#f87171;flex-shrink:0}
+.pq-sit-text{font-size:.88rem;color:var(--m);line-height:1.5}
+.pq-sit-text strong{color:#f87171}
+/* 2-col body: pain | chat */
+.pq-body{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;margin-bottom:1.2rem;align-items:start}
+/* Pain card */
+.pq-pain{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:1.5rem}
+.pq-pain-lbl{font-size:.6rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#f87171;margin-bottom:1rem}
+.pain-item{display:flex;gap:.65rem;margin-bottom:.85rem;align-items:flex-start}
+.pain-item:last-child{margin:0}
+.pi-dot{width:6px;height:6px;border-radius:50%;background:#f87171;flex-shrink:0;margin-top:.38rem}
+.pi-text{font-size:.83rem;color:var(--m);line-height:1.55}
+.pi-text strong{color:var(--w);display:block;font-size:.86rem;margin-bottom:.08rem}
+/* Chat card */
+.pq-chat{background:linear-gradient(160deg,#14142e,#080814);border:1px solid rgba(139,47,248,.22);border-radius:16px;overflow:hidden}
+.pq-chat-hd{display:flex;align-items:center;gap:.55rem;padding:.75rem 1rem;background:rgba(139,47,248,.08);border-bottom:1px solid rgba(139,47,248,.1)}
+.pq-chat-av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--pd),var(--p));display:flex;align-items:center;justify-content:center;font-size:.7rem;flex-shrink:0}
+.pq-chat-n{font-size:.7rem;font-weight:700;color:var(--w)}
+.pq-chat-s{font-size:.56rem;color:var(--g);font-weight:600}
+.pq-chat-msgs{padding:.75rem;display:flex;flex-direction:column;gap:.4rem}
+.pqm{display:flex}.pqm.b{justify-content:flex-start}.pqm.u{justify-content:flex-end}
+.pqmb{max-width:85%;padding:6px 10px;border-radius:10px;font-size:.67rem;line-height:1.45}
+.pqm.b .pqmb{background:rgba(139,47,248,.2);color:#d4c5f8;border-bottom-left-radius:2px}
+.pqm.u .pqmb{background:rgba(37,211,102,.14);color:#aaf0c3;border-bottom-right-radius:2px}
+.pq-result-tag{font-size:.62rem;font-weight:700;text-align:center;padding:4px 10px;border-radius:6px;margin:4px 0;background:rgba(37,211,102,.1);color:var(--g)}
+/* Stats row — 3 cards */
+.pq-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem}
+.pq-stat-card{background:rgba(139,47,248,.05);border:1px solid rgba(139,47,248,.14);border-radius:14px;padding:1.3rem 1rem;text-align:center;position:relative;overflow:hidden}
+.pq-stat-card::before{content:'';position:absolute;top:0;left:20%;right:20%;height:1px;background:linear-gradient(90deg,transparent,rgba(172,99,251,.4),transparent)}
+.stat-num{font-size:2.2rem;font-weight:900;letter-spacing:-.04em;line-height:1;background:linear-gradient(135deg,var(--pl),#cc99ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-num.g{background:linear-gradient(135deg,var(--g),#6ee7a0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-label{font-size:.75rem;color:var(--m);margin-top:.3rem;line-height:1.45}
+.stat-delta{font-size:.65rem;font-weight:700;color:var(--g);margin-top:.25rem}
+/* Responsive */
+@media(max-width:860px){
+  .pq-body{grid-template-columns:1fr}
+  .pq-stats-row{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .pq-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .pq-tab{border-radius:12px;justify-content:center;text-align:center;line-height:1.2;white-space:normal;min-height:52px}
+  .pq-stats-row{grid-template-columns:1fr 1fr}
+  .pq-stat-card:last-child{grid-column:1/-1}
+}
+
+/* ════ DEMO SECTION (3) — REDESIGN ════ */
+#demo-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.11;pointer-events:none;z-index:0;mix-blend-mode:screen}
+/* Purple cursor orb for demo section */
+#demo-cursor{position:fixed;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(139,47,248,.55) 0%,rgba(139,47,248,.15) 45%,transparent 70%);pointer-events:none;z-index:9990;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s ease;filter:blur(2px)}
+#demo-cursor.active{opacity:1}
+.demo-hd{text-align:center;max-width:620px;margin:0 auto 2.8rem}
+/* Demo — Feature grid (bullets redesigned) */
+.demo-bullets{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem;margin:2.5rem auto 3.5rem;max-width:860px}
+.demo-bullet{background:rgba(255,255,255,.025);border:1px solid rgba(139,47,248,.13);border-radius:14px;padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.4rem;transition:background .22s,border-color .22s,transform .22s;cursor:default}
+.demo-bullet:hover{background:rgba(139,47,248,.08);border-color:rgba(172,99,251,.32);transform:translateY(-3px)}
+.db-icon{width:32px;height:32px;border-radius:9px;background:rgba(139,47,248,.12);border:1px solid rgba(139,47,248,.2);display:flex;align-items:center;justify-content:center;font-size:.9rem;margin-bottom:.15rem;flex-shrink:0}
+.db-title{font-size:.82rem;font-weight:700;color:var(--w);line-height:1.2}
+.db-desc{font-size:.71rem;color:var(--m2);line-height:1.5}
+
+/* Demo — Phones flow row */
+.demo-phones-row{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:start;max-width:940px;margin:0 auto;gap:0}
+.dpr-card{display:flex;flex-direction:column;align-items:center;gap:.7rem}
+.dpr-card .dph{width:100%;animation:none!important;margin-bottom:0!important}
+.dpr-feat .dph{border-color:rgba(172,99,251,.55)!important;box-shadow:0 0 50px rgba(139,47,248,.18),0 32px 60px rgba(0,0,0,.5)!important}
+/* Step header */
+.dpr-step{display:flex;flex-direction:column;align-items:center;gap:.45rem;margin-bottom:.3rem}
+.dpr-num{font-family:'Geist Mono',monospace;font-size:2.2rem;font-weight:700;line-height:1;letter-spacing:-.05em;background:linear-gradient(135deg,rgba(139,47,248,.35),rgba(172,99,251,.15));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.dpr-feat .dpr-num{background:linear-gradient(135deg,var(--pl),#cc99ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.dpr-badge{display:inline-flex;align-items:center;gap:.38rem;padding:.3rem .8rem;border-radius:99px;font-size:.62rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border:1px solid}
+.dpr-desc{font-size:.68rem;color:var(--m2);text-align:center;max-width:140px;line-height:1.45;margin-top:.15rem}
+/* Connector arrow between cards */
+.dpr-connector{display:flex;align-items:center;justify-content:center;padding:0 .4rem;margin-top:4.2rem}
+.dpr-connector svg{opacity:.35;flex-shrink:0}
+/* CTA */
+.demo-cta{text-align:center;margin-top:3.5rem}
+
+/* Mobile: stack all 3 vertically */
+@media(max-width:680px){
+  .demo-bullets{grid-template-columns:1fr 1fr;gap:.65rem}
+  .demo-bullets .demo-bullet:last-child{grid-column:1/-1}
+  .demo-phones-row{grid-template-columns:1fr;max-width:260px;gap:0}
+  .dpr-connector{transform:rotate(90deg);margin:-.2rem auto;padding:.2rem 0;width:40px}
+  .dpr-card:first-child,.dpr-card:last-child{display:flex!important}
+  .dpr-num{font-size:1.6rem}
+  .dpr-desc{display:none}
+}
+
+/* ════════════════════════ RESPONSIVE ════════════════════════ */
+
+/* ── Tablet ≤ 1024px ── */
+@media(max-width:1024px){
+  .dash-body{grid-template-columns:200px 1fr}
+  .dash-metrics{display:none}
+  #plano .wrap>div[style*="grid-template-columns"]{grid-template-columns:1fr 1fr!important;gap:1.8rem!important}
+  .demo-phones-row{gap:1rem}
+}
+
+/* ── Tablet ≤ 860px ── */
+@media(max-width:860px){
+  section,#paraquem,#dashboard,#prova,#como,#plano,#garantia,#faq,#cta,#demo,#problema{padding-top:5rem;padding-bottom:5rem}
+  #hero{grid-template-columns:1fr;text-align:center;padding-top:80px;padding-bottom:4rem;min-height:auto;gap:2.5rem}
+  .hero-sub,.hero-note{max-width:100%;margin-left:auto;margin-right:auto}
+  .hero-btns,.hero-proof{justify-content:center}
+  .phone{width:260px;height:520px}
+  .ph-glow{width:300px;height:520px}
+
+  .dash-body{grid-template-columns:1fr}
+  .dash-contacts,.dash-metrics{display:none}
+  .demo-phones-row{grid-template-columns:1fr 1fr}
+  .dpr-card:last-child{display:none}
+  .pq-cols{grid-template-columns:1fr;gap:2.5rem}
+  .tg{grid-template-columns:1fr;max-width:480px}
+  .timeline{grid-template-columns:1fr;gap:1rem}
+  .timeline::before{display:none}
+  .tl-card{margin:0}
+  #plano .wrap>div[style*="grid-template-columns"]{grid-template-columns:1fr!important}
+  .plan-right{position:relative;top:auto}
+  .gar-badges{max-width:100%}
+  .cta-box{padding:2.2rem 1.6rem}
+  footer{flex-direction:column;text-align:center;gap:.5rem}
+  .demo-hd{margin-bottom:2rem}
+}
+
+/* ── Mobile ≤ 600px ── */
+@media(max-width:600px){
+  html{font-size:15px}
+  section,#paraquem,#dashboard,#prova,#como,#plano,#garantia,#faq,#cta,#demo,#problema{padding:4rem 4%}
+  .wrap{padding:0}
+  h2{font-size:clamp(1.7rem,7.5vw,2.2rem)}
+  .hero-h1{font-size:clamp(1.55rem,6vw,2rem)}
+  .hero-badge{font-size:.62rem}
+  .hero-btns,.gar-btns{flex-direction:column;align-items:stretch}
+  .btn{justify-content:center;padding:14px 20px;font-size:.88rem}
+  .hero-proof{flex-wrap:wrap;justify-content:center}
+  .phone{width:240px;height:480px}
+  /* Demo §3 — centered on mobile */
+  .demo-hd{text-align:center}
+  .demo-hd .sub{margin-left:auto;margin-right:auto}
+  .demo-hd h2{font-size:clamp(1.7rem,7.5vw,2.2rem)}
+  .demo-bullets{grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:2.5rem}
+  .demo-bullet{text-align:center;align-items:center}
+  .demo-phones-row{grid-template-columns:1fr;max-width:270px;margin:0 auto}
+  .dpr-card:first-child,.dpr-card:last-child{display:flex!important}
+  .dpr-card{align-items:center}
+  .dpr-step{align-items:center}
+  .dpr-desc{text-align:center}
+  .demo-cta{text-align:center}
+  /* Para Quem §4 */
+  .pq-tabs{flex-wrap:wrap;gap:.3rem}
+  .pq-tab{font-size:.7rem;padding:.4rem .8rem}
+  .pq-grid{grid-template-columns:1fr;gap:1.2rem}
+  .pq-chat{display:none}
+  /* Prova §6 */
+  .tg{grid-template-columns:1fr;max-width:100%}
+  .tc-feat{order:-1}
+  .t-result{font-size:2.6rem}
+  .tc-feat .t-result{font-size:3rem}
+  /* Plano §8 */
+  /* Plano §8 — mobile centered */
+  .plan-price-box{padding:1.8rem 1.4rem;text-align:center}
+  .ppb-tag{text-align:center}
+  .ppb-name{font-size:1.15rem;text-align:center}
+  .plan-price-box>div:nth-child(4){text-align:center}
+  .plan-price-box>div:nth-child(4)>div[style*="3.2rem"]{justify-content:center}
+  .plan-price-box>div:nth-child(4) span[style*="3.2rem"]{font-size:4rem!important}
+  .plan-price-box>div:nth-child(5){justify-content:center;text-align:center}
+  .plan-price-box>div:nth-child(5)>div:last-child{text-align:center;max-width:none}
+  .plan-cta-inner a{font-size:.88rem}
+  .feat-item{padding:.75rem 1rem}
+  .fi-text{font-size:.8rem}
+  /* FAQ §10 */
+  .faq-q{font-size:.88rem}
+  /* CTA §11 */
+  .f-row{flex-direction:column}
+  .fi,.fsub{width:100%;min-width:0}
+  .fsub{padding:13px;font-size:.86rem}
+  .cta-journey{gap:.35rem}
+  .cj-icon{width:38px;height:38px;font-size:1.1rem}
+  .cj-lbl{font-size:.58rem}
+  .cj-arrow{font-size:.75rem}
+  .cta-box{padding:2rem 1.2rem}
+  /* Investimento urgency badge */
+  #plano span[style*="inline-flex"]{font-size:.64rem;padding:.4rem .8rem;text-align:center}
+}
+
+/* ── Reveal delay disable on mobile ── */
+@media(max-width:600px){.rv,.rvl,.rvr{transition-delay:0s!important}}
+
+/* ── Small mobile ≤ 400px ── */
+@media(max-width:400px){
+  h2{font-size:1.6rem}
+  .hero-h1{font-size:clamp(1.45rem,5.5vw,1.75rem)}
+  .demo-hd h2{font-size:1.6rem}
+  .cj-arrow{display:none}
+  .cta-journey{gap:.5rem}
+  .cj-step{width:calc(50% - .5rem)}
+  .wf{width:52px;height:52px;bottom:18px;right:18px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .orb,.ph-glow,.phone,.dph,.tl-card,#garantia .gar-shield,#demo-cursor{animation:none!important;opacity:0!important}
+  .rv,.rvl,.rvr{opacity:1;transform:none;transition:none}
+}
+
+/* ═══ CALC MODAL ═══ */
+/* ── Pre-quiz overlay ── */
+.quiz-overlay{position:fixed;inset:0;background:rgba(3,3,8,.92);backdrop-filter:blur(14px);z-index:10000;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .3s ease;cursor:auto}
+.quiz-overlay.open{opacity:1;pointer-events:all}
+.quiz-overlay *{cursor:auto}
+.quiz-overlay button,.quiz-overlay label,.quiz-overlay [onclick]{cursor:pointer}
+.quiz-overlay input{cursor:text}
+.quiz-box{background:var(--bg2);border:1px solid rgba(139,47,248,.28);border-radius:24px;width:100%;max-width:460px;padding:2.6rem 2.2rem;position:relative;transform:translateY(22px) scale(.97);transition:transform .38s var(--ease),opacity .32s ease;opacity:0}
+.quiz-overlay.open .quiz-box{transform:none;opacity:1}
+.quiz-close{position:absolute;top:1.1rem;right:1.3rem;background:none;border:none;color:var(--m2);font-size:1.5rem;line-height:1;padding:.25rem .5rem;border-radius:6px;transition:color .2s;cursor:pointer}
+.quiz-close:hover{color:var(--w)}
+.quiz-logo{display:flex;align-items:center;gap:.6rem;margin-bottom:1.4rem}
+.quiz-logo-dot{width:8px;height:8px;border-radius:50%;background:var(--p);animation:pdot 2s ease infinite}
+.quiz-logo-lbl{font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--p)}
+.quiz-title{font-size:1.35rem;font-weight:800;color:var(--w);line-height:1.3;margin-bottom:.45rem}
+.quiz-sub{font-size:.74rem;color:var(--m);margin-bottom:1.8rem;line-height:1.55}
+.quiz-fields{display:flex;flex-direction:column;gap:1.1rem;margin-bottom:1.5rem}
+.quiz-label{display:block;font-size:.68rem;font-weight:700;color:var(--m2);margin-bottom:.4rem;letter-spacing:.03em;text-transform:uppercase}
+.quiz-input-wrap{display:flex;align-items:center;background:rgba(255,255,255,.04);border:1.5px solid rgba(139,47,248,.18);border-radius:12px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.quiz-input-wrap:focus-within{border-color:var(--p);box-shadow:0 0 0 3px rgba(139,47,248,.12)}
+.quiz-affix{padding:.82rem 1rem;font-size:.78rem;font-weight:700;color:var(--m2);background:rgba(255,255,255,.03);flex-shrink:0}
+.quiz-affix-pre{border-right:1px solid rgba(139,47,248,.1)}
+.quiz-affix-suf{border-left:1px solid rgba(139,47,248,.1)}
+.quiz-input{flex:1;background:none;border:none;outline:none;padding:.82rem 1rem;font-size:1.05rem;font-weight:700;color:var(--w);font-family:'Geist',sans-serif;width:100%;min-width:0}
+.quiz-input::placeholder{color:var(--m2);font-weight:400;font-size:.9rem}
+.quiz-submit{width:100%;justify-content:center;font-size:.95rem;padding:15px;border:none;cursor:pointer;margin-top:.3rem}
+.quiz-foot{font-size:.62rem;color:var(--m2);text-align:center;margin-top:.75rem}
+.cm-overlay{position:fixed;inset:0;background:rgba(3,3,8,.88);backdrop-filter:blur(10px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .3s ease;cursor:auto}
+.cm-overlay.open{opacity:1;pointer-events:all}
+.cm-overlay *{cursor:auto}
+.cm-overlay button,.cm-overlay a,.cm-overlay [onclick],.cm-overlay label,.cm-overlay .cm-tab,.cm-overlay .cm-close{cursor:pointer}
+.cm-overlay input,.cm-overlay textarea,.cm-overlay select{cursor:text}
+.cm-box{background:var(--bg2);border:1px solid rgba(139,47,248,.2);border-radius:22px;width:100%;max-width:980px;max-height:92vh;overflow-y:auto;position:relative;transform:translateY(28px) scale(.96);transition:transform .38s var(--ease),opacity .35s ease;opacity:0;scrollbar-width:thin;scrollbar-color:rgba(139,47,248,.3) transparent}
+.cm-overlay.open .cm-box{transform:none;opacity:1}
+/* Header */
+.cm-header{display:flex;align-items:center;justify-content:space-between;padding:1.5rem 1.8rem 1rem;gap:1rem;position:sticky;top:0;background:var(--bg2);z-index:2;border-radius:22px 22px 0 0;border-bottom:1px solid rgba(139,47,248,.1)}
+.cm-brand{display:flex;align-items:center;gap:.55rem}
+.cm-dot{width:7px;height:7px;border-radius:50%;background:var(--pl);box-shadow:0 0 10px var(--pl);flex-shrink:0;animation:pulse 2s infinite}
+.cm-brand-label{font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--pl)}
+.cm-tabs{display:flex;gap:.3rem;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:.28rem}
+.cm-tab{padding:.38rem 1.05rem;border-radius:7px;font-size:.75rem;font-weight:600;color:var(--m);border:none;background:none;cursor:pointer;transition:all .22s ease;font-family:inherit;letter-spacing:.01em}
+.cm-tab.active{background:linear-gradient(135deg,var(--pd),var(--p));color:#fff;box-shadow:0 2px 16px rgba(139,47,248,.45)}
+.cm-hdr-right{display:flex;align-items:center;gap:.9rem}
+.cm-close{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--m);flex-shrink:0;transition:all .2s}
+.cm-close:hover{background:rgba(139,47,248,.15);border-color:rgba(139,47,248,.3);color:var(--w)}
+/* Views */
+.cm-view{padding:1.4rem 1.8rem 1.8rem;display:none}
+.cm-view.active{display:block}
+
+/* ── SIMULATION TAB ── */
+.cm-sim-intro{display:flex;align-items:center;gap:.7rem;margin-bottom:1.2rem;padding:.75rem 1rem;background:rgba(139,47,248,.06);border:1px solid rgba(139,47,248,.13);border-radius:12px}
+.cm-sim-intro-icon{font-size:1.1rem;flex-shrink:0}
+.cm-sim-intro p{font-size:.73rem;color:var(--m);line-height:1.5}
+.cm-sim-intro strong{color:var(--w)}
+.cm-scenarios{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem}
+.cm-sc{background:rgba(255,255,255,.022);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:1rem .95rem;position:relative;overflow:hidden;transition:border-color .2s}
+.cm-sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.cm-sc.sc-atual{border-color:rgba(90,88,122,.3)}
+.cm-sc.sc-atual::before{background:linear-gradient(90deg,var(--m2),var(--lm))}
+.cm-sc.sc-pessimista::before{background:linear-gradient(90deg,#e74c3c,#c0392b)}
+.cm-sc.sc-realista{border-color:rgba(139,47,248,.25);background:rgba(139,47,248,.04)}
+.cm-sc.sc-realista::before{background:linear-gradient(90deg,var(--pd),var(--pl))}
+.cm-sc.sc-otimista::before{background:linear-gradient(90deg,var(--g),var(--gl))}
+.cm-sc-badge{display:inline-flex;align-items:center;gap:.35rem;font-size:.58rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--m2);margin-bottom:.8rem}
+.cm-sc.sc-realista .cm-sc-badge{color:var(--pl)}
+.cm-sc.sc-otimista .cm-sc-badge{color:var(--g)}
+.cm-sc-badge-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.cm-field{margin-bottom:.55rem}
+.cm-field label{font-size:.58rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--m2);display:block;margin-bottom:.25rem}
+.cm-field input{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:.42rem .6rem;font-size:.8rem;font-weight:600;color:var(--w);font-family:inherit;transition:border-color .2s,background .2s;-moz-appearance:textfield}
+.cm-field input::-webkit-outer-spin-button,.cm-field input::-webkit-inner-spin-button{-webkit-appearance:none}
+.cm-field input:focus{outline:none;border-color:rgba(139,47,248,.5);background:rgba(139,47,248,.07)}
+.cm-divs{height:1px;background:rgba(255,255,255,.06);margin:.8rem 0}
+.cm-result{display:flex;flex-direction:column;gap:.42rem}
+.cm-res-item{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
+.cm-res-label{font-size:.6rem;color:var(--m2)}
+.cm-res-val{font-size:.82rem;font-weight:700;color:var(--w);font-family:'Geist Mono',monospace}
+.cm-sc.sc-realista .cm-res-val{color:var(--pl)}
+.cm-sc.sc-otimista .cm-res-val{color:var(--g)}
+.cm-sc.sc-atual .cm-res-val{color:var(--m)}
+.cm-delta{margin-top:.6rem;padding:.45rem .55rem;border-radius:8px;text-align:center;display:none}
+.cm-sc.sc-realista .cm-delta{display:block;background:rgba(139,47,248,.08);border:1px solid rgba(139,47,248,.2)}
+.cm-sc.sc-otimista .cm-delta{display:block;background:rgba(37,211,102,.07);border:1px solid rgba(37,211,102,.2)}
+.cm-delta-label{font-size:.56rem;color:var(--m2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.15rem}
+.cm-sc.sc-realista .cm-delta-val{color:var(--pl)}
+.cm-sc.sc-otimista .cm-delta-val{color:var(--g)}
+.cm-delta-val{font-size:.9rem;font-weight:800;font-family:'Geist Mono',monospace}
+/* summary bar */
+.cm-sum-bar{margin-top:1.1rem;display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7rem}
+.cm-sum-item{padding:.7rem .9rem;border-radius:11px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);text-align:center}
+.cm-sum-item.loss{border-color:rgba(231,76,60,.2);background:rgba(231,76,60,.05)}
+.cm-sum-item.gain{border-color:rgba(139,47,248,.22);background:rgba(139,47,248,.05)}
+.cm-sum-item.cta-hint{border-color:rgba(37,211,102,.2);background:rgba(37,211,102,.05)}
+.cm-sum-label{font-size:.58rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--m2);margin-bottom:.3rem}
+.cm-sum-val{font-family:'Geist Mono',monospace;font-size:1.1rem;font-weight:800;line-height:1}
+.cm-sum-item.loss .cm-sum-val{color:#e74c3c}
+.cm-sum-item.gain .cm-sum-val{color:var(--pl)}
+.cm-sum-item.cta-hint .cm-sum-val{color:var(--g)}
+.cm-sum-sub{font-size:.58rem;color:var(--m2);margin-top:.25rem;line-height:1.3}
+.cm-sim-cta{margin-top:.9rem;display:flex;align-items:center;justify-content:center;gap:.7rem;flex-wrap:wrap}
+.cm-sim-cta-note{font-size:.68rem;color:var(--m)}
+
+/* ── INVESTMENT TAB ── */
+/* loss alert */
+/* gain hero */
+.cm-gain-hero{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding:1.3rem 1.5rem;background:linear-gradient(135deg,rgba(37,211,102,.08),rgba(139,47,248,.06));border:1px solid rgba(37,211,102,.25);border-radius:16px;margin-bottom:.85rem;flex-wrap:wrap}
+.cm-gain-left{flex:1;min-width:160px}
+.cm-gain-lbl{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(37,211,102,.7);margin-bottom:.3rem}
+.cm-gain-num{font-family:'Geist Mono',monospace;font-size:2.4rem;font-weight:900;color:var(--g);letter-spacing:-.04em;line-height:1}
+.cm-gain-sub{font-size:.65rem;color:var(--m);margin-top:.35rem}
+.cm-gain-right{flex-shrink:0}
+.cm-roi-badge{text-align:center;padding:.9rem 1.2rem;background:rgba(139,47,248,.1);border:1px solid rgba(139,47,248,.25);border-radius:12px;min-width:80px}
+.cm-roi-badge-num{font-family:'Geist Mono',monospace;font-size:2rem;font-weight:900;background:linear-gradient(135deg,var(--pl),var(--g));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.cm-roi-badge-lbl{font-size:.55rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--m2);margin-top:.3rem;line-height:1.4}
+/* loss item variant */
+.cm-roi-item.ri-loss{background:rgba(231,76,60,.06);border:1px solid rgba(231,76,60,.18)}
+.cm-roi-item.ri-loss .cm-roi-val{color:#f87171}
+/* price block title */
+.cm-price-block-title{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m2);margin-bottom:.9rem}
+.cm-loss-alert{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding:.9rem 1.3rem;background:rgba(231,76,60,.06);border:1px solid rgba(231,76,60,.2);border-radius:13px;margin-bottom:1.2rem;flex-wrap:wrap}
+.cm-loss-txt{font-size:.73rem;color:var(--m);line-height:1.5}
+.cm-loss-txt strong{color:#e74c3c}
+.cm-loss-num{font-family:'Geist Mono',monospace;font-size:1.6rem;font-weight:900;color:#e74c3c;letter-spacing:-.03em;white-space:nowrap;text-align:right}
+.cm-loss-num span{font-size:.7rem;color:rgba(231,76,60,.6);font-weight:500;display:block;text-align:right}
+/* pricing block */
+.cm-price-block{background:rgba(255,255,255,.022);border:1px solid rgba(139,47,248,.16);border-radius:16px;padding:1.3rem 1.5rem;margin-bottom:1rem}
+.cm-price-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.cm-price-info{flex:1;min-width:140px}
+.cm-price-eyebrow{font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m2);margin-bottom:.3rem}
+.cm-price-name{font-size:.88rem;font-weight:700;color:var(--w);margin-bottom:.2rem}
+.cm-price-desc{font-size:.65rem;color:var(--m2);line-height:1.4}
+.cm-price-val{text-align:right;flex-shrink:0}
+.cm-price-num{font-family:'Geist Mono',monospace;font-size:2rem;font-weight:900;color:var(--w);letter-spacing:-.04em;line-height:1}
+.cm-price-num sup{font-size:.75rem;font-weight:600;color:var(--m2);vertical-align:top;margin-top:.3rem;display:inline-block;margin-right:.1rem}
+.cm-price-note{font-size:.62rem;color:var(--m2);margin-top:.2rem;text-align:right}
+.cm-price-divider{height:1px;background:rgba(255,255,255,.06);margin:.9rem 0}
+.cm-price-monthly{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.cm-monthly-breakdown{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.cm-mb-item{padding:.3rem .7rem;border-radius:7px;font-size:.65rem;font-weight:600;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:var(--m)}
+.cm-mb-item strong{color:var(--w)}
+.cm-mb-plus{color:var(--m2);font-size:.7rem}
+.cm-monthly-total{text-align:right}
+.cm-monthly-total-num{font-family:'Geist Mono',monospace;font-size:1.7rem;font-weight:900;color:var(--pl);letter-spacing:-.04em;line-height:1}
+.cm-monthly-total-num sup{font-size:.7rem;font-weight:600;color:var(--m2);vertical-align:top;margin-top:.25rem;display:inline-block}
+.cm-monthly-total-sub{font-size:.6rem;color:var(--m2);text-align:right;margin-top:.15rem}
+/* features strip */
+.cm-features{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1rem}
+.cm-feat{display:flex;align-items:center;gap:.35rem;padding:.35rem .7rem;border-radius:7px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);font-size:.65rem;color:var(--m)}
+.cm-feat::before{content:'✓';color:var(--g);font-weight:700;flex-shrink:0;font-size:.7rem}
+/* ROI strip */
+.cm-roi-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7rem;margin-bottom:1.1rem}
+.cm-roi-item{padding:.8rem;border-radius:11px;text-align:center}
+.cm-roi-item.ri-gain{background:rgba(37,211,102,.07);border:1px solid rgba(37,211,102,.2)}
+.cm-roi-item.ri-payback{background:rgba(139,47,248,.07);border:1px solid rgba(139,47,248,.18)}
+.cm-roi-item.ri-annual{background:rgba(37,211,102,.05);border:1px solid rgba(37,211,102,.15)}
+.cm-roi-lbl{font-size:.58rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--m2);margin-bottom:.3rem}
+.cm-roi-val{font-family:'Geist Mono',monospace;font-size:1.15rem;font-weight:900;line-height:1}
+.cm-roi-item.ri-gain .cm-roi-val{color:var(--g)}
+.cm-roi-item.ri-payback .cm-roi-val{color:var(--pl)}
+.cm-roi-item.ri-annual .cm-roi-val{color:var(--gl)}
+.cm-roi-sub{font-size:.58rem;color:var(--m2);margin-top:.2rem;line-height:1.3}
+.cm-inv-cta{display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding-top:.3rem}
+
+/* Responsive */
+@media(max-width:720px){
+  .cm-scenarios{grid-template-columns:1fr 1fr;gap:.65rem}
+  .cm-sum-bar{grid-template-columns:1fr 1fr}
+  .cm-roi-strip{grid-template-columns:1fr 1fr}
+  .cm-header{padding:1.1rem 1.2rem .8rem}
+  .cm-view{padding:1rem 1.2rem 1.4rem}
+  .cm-loss-num{font-size:1.3rem}
+}
+@media(max-width:480px){
+  .cm-scenarios{grid-template-columns:1fr}
+  .cm-sum-bar,.cm-roi-strip{grid-template-columns:1fr}
+  .cm-box{max-height:100vh;border-radius:0;margin:0}
+  .cm-overlay{padding:0}
+  .cm-hdr-right{gap:.5rem}
+  .cm-tabs{font-size:.72rem}
+}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cring"></div>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+
+<!-- ════════════════════ HERO ════════════════════ -->
+<div id="hero-wrap">
+<canvas id="hero-canvas" aria-hidden="true"></canvas>
+<section id="hero">
+  <div class="hero-copy">
+    <div class="hero-badge"><span class="dot"></span>Web Xpace · Powered by Lailla Pro</div>
+    <h1 class="hero-h1">Sistema de Automação de Vendas para empresas que já recebem leads, mas ainda <em>perdem dinheiro no WhatsApp.</em></h1>
+    <p class="hero-sub">A Web Xpace estrutura uma operação comercial automatizada para sua empresa atender na hora certa, qualificar sem esforço e transformar mais conversas em vendas reais.</p>
+    <p class="hero-note">Sem lead esquecido. Sem tráfego pago desperdiçado. Sem depender de vendedor disponível.</p>
+    <div class="hero-btns">
+      <a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20marcar%20um%20diagn%C3%B3stico" target="_blank" rel="noopener" class="btn btn-p">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.549 4.122 1.51 5.858L.036 23.45a.75.75 0 00.918.918l5.594-1.474A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
+        Quero estruturar minha operação
+      </a>
+      <a href="#como" class="btn btn-o">Ver como funciona <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+    </div>
+    <div class="hero-proof">
+      <div class="hp-avs">
+        <div class="hp-av" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)">MR</div>
+        <div class="hp-av" style="background:linear-gradient(135deg,#059669,#10b981)">AF</div>
+        <div class="hp-av" style="background:linear-gradient(135deg,#b45309,#d97706)">CS</div>
+        <div class="hp-av" style="background:linear-gradient(135deg,#be123c,#f43f5e)">PL</div>
+      </div>
+      <span class="hp-text"><strong>+500 empresas</strong> já automatizaram</span>
+    </div>
+  </div>
+  <div class="hero-vis">
+    <div class="ph-wrap">
+      <div class="ph-glow"></div>
+      <div class="phone">
+        <div class="pnotch"></div>
+        <div class="pwpp">
+          <div class="pav">🤖</div>
+          <div><div class="pname">Lailla · Comercial</div><div class="pst">● Online agora</div></div>
+        </div>
+        <div class="pmsgs" id="pmsgs">
+          <div class="pm b"><div class="pmb">Olá! Vi que você veio do nosso anúncio 👋 Posso te ajudar?</div></div>
+          <div class="pm u"><div class="pmb">Sim, quero saber sobre os planos</div></div>
+          <div class="pm b"><div class="pmb">Qual seu ramo e quantos leads por mês?</div></div>
+          <div class="pm u"><div class="pmb">Clínica. Umas 150 mensagens por mês</div></div>
+          <div class="pm b"><div class="pmb">✅ Perfil excelente! Posso agendar uma demo hoje. 14h ou 16h?</div></div>
+          <div class="pm u"><div class="pmb">14h perfeito</div></div>
+          <div class="ptag" style="background:rgba(37,211,102,.12);color:var(--g)">🎉 Agendado automaticamente</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- transition dark to dark -->
+<div style="height:1px;background:linear-gradient(90deg,transparent,rgba(139,47,248,.15),transparent);max-width:1060px;margin:0 auto"></div>
+
+<!-- ════════════════════ PROBLEMA ════════════════════ -->
+<section id="problema" style="background:var(--bg);position:relative;z-index:1">
+  <div class="wrap">
+
+    <!-- Headline -->
+    <div class="prob-head rv">
+      <span class="tag">// o problema</span>
+      <h2>Você paga para trazer o lead.<br><em>O atendimento lento enterra a venda.</em></h2>
+      <p class="prob-sub">Não é falta de produto. Não é falta de anúncio. É o que acontece com o lead depois que ele entra no WhatsApp que decide se você vai vender ou perder.</p>
+    </div>
+
+    <!-- Interactive toggle -->
+    <div class="prob-toggle rv" style="transition-delay:.04s">
+      <p class="pt-label">Veja a diferença</p>
+      <div class="pt-track" id="pt-track">
+        <button class="pt-btn pt-bad active" onclick="probSetState('bad')">✕ &nbsp;Sem automação</button>
+        <button class="pt-btn pt-good" onclick="probSetState('good')">✓ &nbsp;Com Lailla</button>
+      </div>
+      <p class="pt-hint" id="pt-hint"><span class="pt-hint-arrow">→</span> clique para alternar entre os dois cenários <span class="pt-hint-arrow">←</span></p>
+    </div>
+
+    <!-- Journey steps (4 stages of a lead) -->
+    <div class="prob-steps state-bad rv" id="prob-steps" style="transition-delay:.08s">
+
+      <div class="ps-item">
+        <div class="ps-num">Etapa 01 · Lead entra</div>
+        <div class="ps-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/><path d="M14.5 2.5c1.93.61 3.39 2.07 4 4"/><path d="M14.5 7c.71.43 1.07 1.29 1 2"/></svg></div>
+        <div class="ps-bad">
+          <div class="ps-title">Mensagem chega, ninguém vê</div>
+          <div class="ps-desc">O vendedor está ocupado, em reunião ou fora do horário. O lead fica esperando.</div>
+          <span class="ps-outcome">Sem resposta</span>
+        </div>
+        <div class="ps-good">
+          <div class="ps-title">Respondido em menos de 5 segundos</div>
+          <div class="ps-desc">A Lailla detecta a entrada do lead e responde na hora, qualquer dia, qualquer horário.</div>
+          <span class="ps-outcome">Ativo em 5s</span>
+        </div>
+      </div>
+
+      <div class="ps-item">
+        <div class="ps-num">Etapa 02 · Qualificação</div>
+        <div class="ps-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+        <div class="ps-bad">
+          <div class="ps-title">Lead esfria antes de ser atendido</div>
+          <div class="ps-desc">Quando chega a primeira resposta, o interesse já foi embora. A conversa não começa bem.</div>
+          <span class="ps-outcome">Lead frio</span>
+        </div>
+        <div class="ps-good">
+          <div class="ps-title">IA mapeia o perfil do lead</div>
+          <div class="ps-desc">Faz as perguntas certas, entende o ramo e volume, e já qualifica automaticamente.</div>
+          <span class="ps-outcome">Perfil mapeado</span>
+        </div>
+      </div>
+
+      <div class="ps-item">
+        <div class="ps-num">Etapa 03 · Follow-up</div>
+        <div class="ps-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="icon-spin"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0115-6.7L21 8"/></g><g class="icon-spin" style="animation-direction:reverse"><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 01-15 6.7L3 16"/></g></svg></div>
+        <div class="ps-bad">
+          <div class="ps-title">Depende do vendedor lembrar</div>
+          <div class="ps-desc">Na prática, não lembra. O lead some e o investimento em tráfego vai junto.</div>
+          <span class="ps-outcome">Lead esquecido</span>
+        </div>
+        <div class="ps-good">
+          <div class="ps-title">Follow-up automático e preciso</div>
+          <div class="ps-desc">Na hora certa, com a mensagem certa. Sem precisar de nenhum humano no processo.</div>
+          <span class="ps-outcome">Automático</span>
+        </div>
+      </div>
+
+      <div class="ps-item">
+        <div class="ps-num">Etapa 04 · Resultado</div>
+        <div class="ps-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v2m0 8v2M9.5 9.5a2.5 2.5 0 015 0c0 1.5-1.5 2-2.5 2.5S9.5 15 12 15a2.5 2.5 0 002.5-2.5"/></svg></div>
+        <div class="ps-bad">
+          <div class="ps-title">Comprou do concorrente</div>
+          <div class="ps-desc">O lead que você pagou para trazer virou cliente de quem respondeu mais rápido.</div>
+          <span class="ps-outcome">Venda perdida</span>
+        </div>
+        <div class="ps-good">
+          <div class="ps-title">Venda fechada, processo registrado</div>
+          <div class="ps-desc">Lead convertido, histórico salvo e operação rodando sem depender de vendedor disponível.</div>
+          <span class="ps-outcome">Venda fechada</span>
+        </div>
+      </div>
+
+    </div><!-- /prob-steps -->
+
+    <!-- Big Calculator CTA -->
+    <div class="calc-hero rv" id="calc-hero-block" style="transition-delay:.15s">
+      <!-- Animated chart background -->
+      <div class="ch-chart-wrap" aria-hidden="true">
+        <svg width="100%" height="130" viewBox="0 0 600 130" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="chChartGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(37,211,102,.15)"/>
+              <stop offset="100%" stop-color="rgba(37,211,102,0)"/>
+            </linearGradient>
+          </defs>
+          <path class="ch-chart-fill" d="M0,115 C80,105 140,92 200,75 C260,58 310,45 370,30 C430,15 500,10 600,7 L600,130 L0,130 Z"/>
+          <path id="ch-line-path" class="ch-chart-line" d="M0,115 C80,105 140,92 200,75 C260,58 310,45 370,30 C430,15 500,10 600,7"/>
+          <circle class="ch-chart-dot" r="5">
+            <animateMotion dur="3.5s" repeatCount="indefinite" rotate="auto">
+              <mpath href="#ch-line-path"/>
+            </animateMotion>
+          </circle>
+          <circle cx="200" cy="75" r="2.5" fill="rgba(37,211,102,.5)"><animate attributeName="opacity" values="0;1;0" dur="2s" begin="0.8s" repeatCount="indefinite"/></circle>
+          <circle cx="370" cy="30" r="2.5" fill="rgba(37,211,102,.5)"><animate attributeName="opacity" values="0;1;0" dur="2s" begin="1.6s" repeatCount="indefinite"/></circle>
+        </svg>
+      </div>
+      <div class="calc-hero-tag">Calculadora de ROI</div>
+      <div class="calc-hero-question">Quanto você está perdendo por mês?</div>
+      <p class="calc-hero-sub">Coloque os números reais do seu negócio: ticket, volume de leads, taxa de conversão. Veja em reais o que o atendimento lento está custando para você.</p>
+      <button onclick="openCalc()" class="btn btn-g" style="font-size:1rem;padding:16px 40px;border:none;cursor:pointer;position:relative;z-index:1">
+        Calcular meu retorno
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <p class="calc-hero-note">Leva menos de 2 minutos. Sem cadastro, sem compromisso.</p>
+    </div><!-- /calc-hero -->
+
+  </div>
+</section>
+</div><!-- /hero-wrap -->
+
+<div style="height:3px;background:linear-gradient(90deg,transparent 0%,rgba(139,47,248,.35) 30%,rgba(172,99,251,.55) 50%,rgba(139,47,248,.35) 70%,transparent 100%)"></div>
+
+<!-- ════════ 3 · DEMO — Veja ao vivo ════════ -->
+<section id="demo" style="background:var(--bg2);position:relative;z-index:1;overflow:hidden">
+  <canvas id="demo-canvas" aria-hidden="true"></canvas>
+  <!-- Purple cursor for this section -->
+  <div id="demo-cursor" aria-hidden="true"></div>
+  <div class="wrap" style="position:relative;z-index:1">
+
+    <!-- Header centered -->
+    <div class="demo-hd rv">
+      <span class="tag">// na prática</span>
+      <h2>Uma operação que<br><em>nunca para de trabalhar</em></h2>
+      <p class="sub" style="margin:.9rem auto 0;max-width:560px">Do primeiro contato à recuperação, cada etapa automatizada com a linguagem e o ritmo do seu negócio.</p>
+    </div>
+
+    <!-- Phones — step flow -->
+    <div class="demo-phones-row rv" style="transition-delay:.14s">
+
+      <!-- Etapa 1 -->
+      <div class="dpr-card">
+        <div class="dpr-step">
+          <div class="dpr-num">01</div>
+          <div class="dpr-badge" style="background:rgba(139,47,248,.1);border-color:rgba(139,47,248,.3);color:var(--pl)">Qualificação</div>
+          <div class="dpr-desc">Lead entra e a IA qualifica em segundos</div>
+        </div>
+        <div class="dph dph-1">
+          <div class="dh"><div class="da" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)">🤖</div><div style="flex:1"><div class="dn">Lailla</div><div class="ds">● Online</div></div><div class="dtag" style="background:rgba(139,47,248,.18);color:var(--pl);border:1px solid var(--pb)">Etapa 1</div></div>
+          <div class="dmsgs2">
+            <div class="dstage" style="background:rgba(139,47,248,.1);color:var(--pl)">Lead novo chegou</div>
+            <div class="dm2 b"><div class="dmb2">Olá! Veio do nosso anúncio? Posso ajudar 👋</div></div>
+            <div class="dm2 u"><div class="dmb2">Sim, quero saber mais</div></div>
+            <div class="dm2 b"><div class="dmb2">Qual seu ramo e volume de leads?</div></div>
+            <div class="dm2 u"><div class="dmb2">Odontologia, ~150/mês</div></div>
+            <div class="dstage" style="background:rgba(37,211,102,.1);color:var(--g)">Qualificado ✓</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector -->
+      <div class="dpr-connector">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--pl)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+
+      <!-- Etapa 2 — featured -->
+      <div class="dpr-card dpr-feat">
+        <div class="dpr-step">
+          <div class="dpr-num">02</div>
+          <div class="dpr-badge" style="background:rgba(37,211,102,.1);border-color:rgba(37,211,102,.3);color:var(--g)">Agendamento</div>
+          <div class="dpr-desc">IA agenda, confirma e envia lembretes</div>
+        </div>
+        <div class="dph dph-2" style="width:100%">
+          <div class="dh"><div class="da" style="background:linear-gradient(135deg,#059669,#10b981)">🤖</div><div style="flex:1"><div class="dn">Lailla</div><div class="ds">● Online</div></div><div class="dtag" style="background:rgba(37,211,102,.1);color:var(--g);border:1px solid rgba(37,211,102,.2)">Etapa 2</div></div>
+          <div class="dmsgs2">
+            <div class="dm2 b"><div class="dmb2">✅ Perfil ideal! Posso agendar uma reunião?</div></div>
+            <div class="dm2 u"><div class="dmb2">Pode ser!</div></div>
+            <div class="dm2 b"><div class="dmb2">Hoje às 14h ou 16h?</div></div>
+            <div class="dm2 u"><div class="dmb2">14h perfeito</div></div>
+            <div class="dm2 b"><div class="dmb2">🎉 Confirmado! Lembrete 1h antes.</div></div>
+            <div class="dstage" style="background:rgba(37,211,102,.1);color:var(--g)">Agendado ✓</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector -->
+      <div class="dpr-connector">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--pl)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+
+      <!-- Etapa 3 -->
+      <div class="dpr-card">
+        <div class="dpr-step">
+          <div class="dpr-num">03</div>
+          <div class="dpr-badge" style="background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.3);color:#F59E0B">Follow-up</div>
+          <div class="dpr-desc">Reativa leads frios no momento certo</div>
+        </div>
+        <div class="dph dph-3">
+          <div class="dh"><div class="da" style="background:linear-gradient(135deg,#b45309,#d97706)">🤖</div><div style="flex:1"><div class="dn">Lailla</div><div class="ds">● Online</div></div><div class="dtag" style="background:rgba(245,158,11,.1);color:#F59E0B;border:1px solid rgba(245,158,11,.2)">Etapa 3</div></div>
+          <div class="dmsgs2">
+            <div class="dstage" style="background:rgba(245,158,11,.1);color:#F59E0B">Lead frio · 3 dias</div>
+            <div class="dm2 b"><div class="dmb2">Oi, João! Ainda pensando? Posso tirar alguma dúvida? 🙂</div></div>
+            <div class="dm2 u"><div class="dmb2">Sim, tinha uma dúvida sobre...</div></div>
+            <div class="dm2 b"><div class="dmb2">Claro! Estou aqui 👇</div></div>
+            <div class="dstage" style="background:rgba(172,99,251,.1);color:var(--pl)">Lead reaquecido ↑</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CTA -->
+    <div class="demo-cta rv" style="transition-delay:.2s">
+      <a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20marcar%20um%20diagn%C3%B3stico" target="_blank" rel="noopener" class="btn btn-p">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.549 4.122 1.51 5.858L.036 23.45a.75.75 0 00.918.918l5.594-1.474A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
+        Ver funcionando na minha empresa
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════ 4 · PARA QUEM ════════ -->
+<section id="paraquem" style="background:var(--bg2);position:relative;z-index:1;overflow:hidden">
+  <div class="wrap">
+
+    <div class="pq-head rv">
+      <span class="tag">// para quem é</span>
+      <h2>Qual é o seu setor?<br><em>Veja o que muda para você.</em></h2>
+      <p class="sub" style="margin:.8rem auto 0;text-align:center">Cada negócio tem um gargalo diferente. Selecione o seu e veja como a Lailla resolve.</p>
+    </div>
+
+    <div class="pq-tabs rv" style="transition-delay:.08s">
+      <button class="pq-tab active" onclick="pqSwitch(0,this)">Clínicas e Saúde</button>
+      <button class="pq-tab" onclick="pqSwitch(1,this)">Imobiliárias</button>
+      <button class="pq-tab" onclick="pqSwitch(2,this)">Educação e Cursos</button>
+      <button class="pq-tab" onclick="pqSwitch(3,this)">Serviços e B2B</button>
+    </div>
+    <p class="pq-hint rv" id="pq-hint" style="transition-delay:.1s">clique em um setor para ver seu cenário</p>
+
+    <div class="pq-stage rv" style="transition-delay:.12s">
+
+      <!-- CLÍNICAS -->
+      <div class="pq-panel active" id="pq0">
+        <div class="pq-situation">
+          <span class="pq-sit-dot"></span>
+          <span class="pq-sit-text">O problema: <strong>pacientes chegam pelo WhatsApp e somem antes de serem atendidos</strong> porque a recepção não consegue responder na hora.</span>
+        </div>
+        <div class="pq-body">
+          <div class="pq-pain">
+            <div class="pq-pain-lbl">O que acontece hoje</div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Paciente entra e espera horas</strong>A recepção está ocupada. Ele agenda em outra clínica que respondeu antes.</span></div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Tráfego pago sem retorno</strong>O lead chega, ninguém responde rápido e o dinheiro do anúncio vai embora.</span></div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Faltas sem aviso</strong>Sem confirmação automática, a agenda enche de buracos invisíveis.</span></div>
+          </div>
+          <div class="pq-chat">
+            <div class="pq-chat-hd"><div class="pq-chat-av">🤖</div><div><div class="pq-chat-n">Lailla · Clínica</div><div class="pq-chat-s">● Online agora</div></div></div>
+            <div class="pq-chat-msgs">
+              <div class="pqm b"><div class="pqmb">Olá! É para agendar uma consulta?</div></div>
+              <div class="pqm u"><div class="pqmb">Sim, preciso de uma avaliação</div></div>
+              <div class="pqm b"><div class="pqmb">Qual especialidade e sua disponibilidade?</div></div>
+              <div class="pqm u"><div class="pqmb">Ortopedia, prefiro manhã</div></div>
+              <div class="pqm b"><div class="pqmb">Quinta às 9h ou sexta às 10h?</div></div>
+              <div class="pqm u"><div class="pqmb">Quinta perfeito</div></div>
+              <div class="pq-result-tag">Consulta agendada automaticamente</div>
+            </div>
+          </div>
+        </div>
+        <div class="pq-stats-row">
+          <div class="pq-stat-card"><div class="stat-num" data-to="63" data-sfx="%">0%</div><div class="stat-label">de conversão de lead em consulta agendada</div><div class="stat-delta">era ~22% antes</div></div>
+          <div class="pq-stat-card"><div class="stat-num g" data-to="5" data-sfx="s">0s</div><div class="stat-label">tempo médio de primeira resposta</div><div class="stat-delta">era mais de 4 horas</div></div>
+          <div class="pq-stat-card"><div class="stat-num" data-to="40" data-sfx="%">0%</div><div class="stat-label">menos faltas com confirmação automática</div></div>
+        </div>
+      </div>
+
+      <!-- IMOBILIÁRIAS -->
+      <div class="pq-panel" id="pq1">
+        <div class="pq-situation">
+          <span class="pq-sit-dot"></span>
+          <span class="pq-sit-text">O problema: <strong>portais entregam leads quentes, mas o retorno demora horas</strong> e o interesse esfria antes do corretor entrar em contato.</span>
+        </div>
+        <div class="pq-body">
+          <div class="pq-pain">
+            <div class="pq-pain-lbl">O que acontece hoje</div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Lead chega quente e esfria sozinho</strong>Portais entregam o contato, mas sem resposta imediata o interesse vai embora.</span></div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Corretor perde tempo qualificando</strong>Horas por semana gastas filtrando quem realmente quer comprar.</span></div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Follow-up não acontece</strong>Lead sem resposta some e reaparece como cliente fechado de outra imobiliária.</span></div>
+          </div>
+          <div class="pq-chat">
+            <div class="pq-chat-hd"><div class="pq-chat-av">🤖</div><div><div class="pq-chat-n">Lailla · Imóveis</div><div class="pq-chat-s">● Online agora</div></div></div>
+            <div class="pq-chat-msgs">
+              <div class="pqm b"><div class="pqmb">Olá! Compra ou locação?</div></div>
+              <div class="pqm u"><div class="pqmb">Compra, 2 quartos</div></div>
+              <div class="pqm b"><div class="pqmb">Região e faixa de valor?</div></div>
+              <div class="pqm u"><div class="pqmb">Zona Sul, até 400k</div></div>
+              <div class="pqm b"><div class="pqmb">Tenho 3 opções. Posso enviar?</div></div>
+              <div class="pq-result-tag">Ficha qualificada entregue ao corretor</div>
+            </div>
+          </div>
+        </div>
+        <div class="pq-stats-row">
+          <div class="pq-stat-card"><div class="stat-num" data-to="3" data-sfx="x">0x</div><div class="stat-label">mais visitas agendadas com o mesmo time</div><div class="stat-delta">qualificação libera os corretores</div></div>
+          <div class="pq-stat-card"><div class="stat-num g" data-to="100" data-sfx="%">0%</div><div class="stat-label">dos leads recebem follow-up no tempo certo</div></div>
+          <div class="pq-stat-card"><div class="stat-num" data-to="35" data-sfx="%">0%</div><div class="stat-label">mais visitas realizadas por mês</div></div>
+        </div>
+      </div>
+
+      <!-- EDUCAÇÃO -->
+      <div class="pq-panel" id="pq2">
+        <div class="pq-situation">
+          <span class="pq-sit-dot"></span>
+          <span class="pq-sit-text">O problema: <strong>o interesse existe, mas a demora em responder elimina a matrícula</strong> antes mesmo de o lead ver o valor do curso.</span>
+        </div>
+        <div class="pq-body">
+          <div class="pq-pain">
+            <div class="pq-pain-lbl">O que acontece hoje</div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Lead interessa, demora esfria</strong>Pergunta pelo curso, ninguém responde rápido, o aluno se matricula em outro lugar.</span></div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Objeções sem resposta</strong>Dúvidas sobre preço, formato e prazo ficam sem retorno e o lead desiste.</span></div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Sem engajamento ativo</strong>Aluno some do funil e a equipe só percebe quando a turma fecha vazia.</span></div>
+          </div>
+          <div class="pq-chat">
+            <div class="pq-chat-hd"><div class="pq-chat-av">🤖</div><div><div class="pq-chat-n">Lailla · Educação</div><div class="pq-chat-s">● Online agora</div></div></div>
+            <div class="pq-chat-msgs">
+              <div class="pqm b"><div class="pqmb">Olá! Qual curso te interessa?</div></div>
+              <div class="pqm u"><div class="pqmb">O de marketing digital</div></div>
+              <div class="pqm b"><div class="pqmb">Tem parcelamento em até 12x sem juros.</div></div>
+              <div class="pqm u"><div class="pqmb">Que ótimo! Posso me matricular?</div></div>
+              <div class="pqm b"><div class="pqmb">Posso enviar o link agora.</div></div>
+              <div class="pq-result-tag">Lead encaminhado para matrícula</div>
+            </div>
+          </div>
+        </div>
+        <div class="pq-stats-row">
+          <div class="pq-stat-card"><div class="stat-num" data-to="58" data-sfx="%">0%</div><div class="stat-label">mais matrículas pelo WhatsApp</div></div>
+          <div class="pq-stat-card"><div class="stat-num g" data-to="24" data-sfx="/7">0</div><div class="stat-label">atendimento ativo sem custo extra</div></div>
+          <div class="pq-stat-card"><div class="stat-num" data-to="90" data-sfx="%">0%</div><div class="stat-label">das objeções respondidas automaticamente</div></div>
+        </div>
+      </div>
+
+      <!-- SERVIÇOS / B2B -->
+      <div class="pq-panel" id="pq3">
+        <div class="pq-situation">
+          <span class="pq-sit-dot"></span>
+          <span class="pq-sit-text">O problema: <strong>o ciclo de venda é longo e o vendedor gasta tempo qualificando leads que nunca vão fechar</strong>, enquanto os bons ficam sem follow-up.</span>
+        </div>
+        <div class="pq-body">
+          <div class="pq-pain">
+            <div class="pq-pain-lbl">O que acontece hoje</div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Proposta demora, lead decide por outro</strong>O concorrente que respondeu primeiro fechou enquanto você ainda estava preparando.</span></div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Vendedor qualifica em vez de vender</strong>Tempo valioso gasto filtrando contatos que nunca teriam budget ou fit.</span></div>
+            <div class="pain-item"><span class="pi-dot"></span><span class="pi-text"><strong>Pipeline sem visibilidade</strong>Sem saber onde cada lead está, a gestão toma decisões no escuro.</span></div>
+          </div>
+          <div class="pq-chat">
+            <div class="pq-chat-hd"><div class="pq-chat-av">🤖</div><div><div class="pq-chat-n">Lailla · B2B</div><div class="pq-chat-s">● Online agora</div></div></div>
+            <div class="pq-chat-msgs">
+              <div class="pqm b"><div class="pqmb">Olá! Qual o principal desafio de vendas hoje?</div></div>
+              <div class="pqm u"><div class="pqmb">Perdemos muitos leads no follow-up</div></div>
+              <div class="pqm b"><div class="pqmb">Quantos leads chegam por mês?</div></div>
+              <div class="pqm u"><div class="pqmb">Umas 60</div></div>
+              <div class="pqm b"><div class="pqmb">Perfil ideal. Posso agendar uma análise?</div></div>
+              <div class="pq-result-tag">Diagnóstico agendado automaticamente</div>
+            </div>
+          </div>
+        </div>
+        <div class="pq-stats-row">
+          <div class="pq-stat-card"><div class="stat-num" data-to="47" data-sfx="%">0%</div><div class="stat-label">menos custo de aquisição por cliente</div></div>
+          <div class="pq-stat-card"><div class="stat-num g" data-to="2" data-sfx="x">0x</div><div class="stat-label">mais reuniões qualificadas por semana</div></div>
+          <div class="pq-stat-card"><div class="stat-num" data-to="100" data-sfx="%">0%</div><div class="stat-label">dos leads rastreados do primeiro contato ao fechamento</div></div>
+        </div>
+      </div>
+
+    </div><!-- /pq-stage -->
+  </div>
+</section>
+
+<!-- ════════ 5 · DASHBOARD ════════ -->
+<div style="height:3px;background:linear-gradient(90deg,transparent 0%,rgba(90,24,176,.5) 30%,rgba(139,47,248,.7) 50%,rgba(90,24,176,.5) 70%,transparent 100%)"></div>
+<section id="dashboard" style="background:var(--bg);position:relative;z-index:1;overflow:hidden">
+  <canvas id="aurora-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:.55;pointer-events:none;z-index:0"></canvas>
+  <div class="wrap" style="position:relative;z-index:1">
+    <div class="dash-h rv">
+      <span class="tag">// painel ao vivo</span>
+      <h2>Tudo visível,<br><em>tudo rastreado.</em></h2>
+      <p class="sub" style="margin:.75rem auto 0;text-align:center">Do primeiro contato ao fechamento, cada conversa acompanhada em tempo real.</p>
+    </div>
+    <div class="dash-frame rv" style="transition-delay:.08s">
+      <div class="dash-bar"><div class="dash-dots"><span></span><span></span><span></span></div><div class="dash-title">Lailla Pro · Painel Comercial · Web Xpace</div><div class="dash-live"><span class="ld"></span>47 conversas ativas</div></div>
+      <div class="dash-body">
+        <div class="dash-contacts"><div class="dc-t">Conversas</div><div class="ci act"><div class="ci-av" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)">MR</div><div class="ci-info"><div class="ci-n">Marcos R.</div><div class="ci-p">Qual o prazo?</div></div><div class="ci-m"><div class="ci-t">agora</div><div class="ci-b" style="background:var(--p)">quente</div></div></div><div class="ci"><div class="ci-av" style="background:linear-gradient(135deg,#059669,#10b981)">AF</div><div class="ci-info"><div class="ci-n">Ana F.</div><div class="ci-p">Perfeito, vou comparecer</div></div><div class="ci-m"><div class="ci-t">2min</div><div class="ci-b" style="background:#166534;color:#86efac">agendado</div></div></div><div class="ci"><div class="ci-av" style="background:linear-gradient(135deg,#b45309,#d97706)">JS</div><div class="ci-info"><div class="ci-n">João S.</div><div class="ci-p">Ainda pensando...</div></div><div class="ci-m"><div class="ci-t">8min</div><div class="ci-b" style="background:#78350f;color:#fcd34d">reaquecendo</div></div></div><div class="ci"><div class="ci-av" style="background:linear-gradient(135deg,#be123c,#f43f5e)">RC</div><div class="ci-info"><div class="ci-n">Ricardo C.</div><div class="ci-p">Obrigado!</div></div><div class="ci-m"><div class="ci-t">18min</div><div class="ci-b" style="background:#14532d;color:#86efac">fechou ✓</div></div></div><div class="ci"><div class="ci-av" style="background:linear-gradient(135deg,#0e7490,#0891b2)">KM</div><div class="ci-info"><div class="ci-n">Karla M.</div><div class="ci-p">Em recuperação auto</div></div><div class="ci-m"><div class="ci-t">1h</div></div></div></div>
+        <div class="dash-chat"><div class="dch"><div class="dch-av">MR</div><div><div class="dch-n">Marcos Rodrigues</div><div class="dch-s">● digitando agora</div></div><div class="dch-tag">Lead Quente</div></div><div class="dmsgs" id="dmsgs"><div class="hm b"><div class="hmb">Olá, Marcos! 👋 Como posso te ajudar hoje?</div></div><div class="hm u"><div class="hmb">Quero saber mais sobre os planos</div></div><div class="hm b"><div class="hmb">Quantos atendimentos sua equipe faz por dia?</div></div><div class="hm u"><div class="hmb">Umas 80 a 100 mensagens por dia</div></div><div class="hm b"><div class="hmb">✅ Perfil excelente! Posso agendar uma demonstração hoje às 14h ou 16h?</div></div><div class="hm u"><div class="hmb">Às 14h!</div></div><div class="hm b"><div class="hmb">🎉 Agendado! Até às 14h, Marcos!</div></div></div><div class="dinp"><input class="dinput" value="IA respondendo automaticamente…" readonly><button class="dsend">▶</button></div></div>
+        <div class="dash-metrics"><div class="dm-h">Hoje</div><div class="ai-on"><span class="ld"></span>IA ativa 24/7</div><div class="dmc"><div class="dmc-l">Conversas</div><div class="dmc-v pp" id="c1">47</div><div class="dmc-s">↑ 23% vs ontem</div><div class="dmc-bar"><div class="dmc-fill fp" style="width:78%"></div></div></div><div class="dmc"><div class="dmc-l">Conversão</div><div class="dmc-v gg" id="c2">63%</div><div class="dmc-s">↑ 12% vs semana</div><div class="dmc-bar"><div class="dmc-fill fg" style="width:63%"></div></div></div><div class="dmc"><div class="dmc-l">Agendamentos</div><div class="dmc-v pp" id="c3">18</div></div><div><div style="font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m2);margin-bottom:.35rem">Vendas 7 dias</div><div class="mchart"><div class="mb" style="height:40%"></div><div class="mb" style="height:55%"></div><div class="mb" style="height:38%"></div><div class="mb" style="height:70%"></div><div class="mb" style="height:48%"></div><div class="mb" style="height:85%"></div><div class="mb t" style="height:100%"></div></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 6 · PROVA SOCIAL ════════ -->
+<div style="height:3px;background:linear-gradient(90deg,transparent 0%,rgba(139,47,248,.35) 30%,rgba(172,99,251,.55) 50%,rgba(139,47,248,.35) 70%,transparent 100%)"></div>
+<section id="prova" style="background:var(--bg2);position:relative;z-index:1">
+  <div class="wrap">
+    <div class="prova-h rv">
+      <span class="tag">// quem já usa</span>
+      <h2>Números reais.<br><em>Empresas como a sua.</em></h2>
+      <p class="sub" style="margin:.75rem auto 0;text-align:center">Resultados dos primeiros 60 dias após implementação.</p>
+    </div>
+    <div class="tg rv" style="transition-delay:.06s">
+      <div class="tc">
+        <div class="t-result">+41%</div>
+        <div class="t-result-lbl">conversão de leads pagos</div>
+        <div class="t-s">★★★★★</div>
+        <p class="t-q">"Pagava por lead e perdia metade no WhatsApp. Com a Lailla, respondemos em segundos. A diferença no faturamento foi imediata."</p>
+        <div class="t-a"><div class="t-av">MR</div><div><div class="t-n">Marcos Rodrigues</div><div class="t-r">Sócio · Clínica Avance</div></div></div>
+      </div>
+      <div class="tc tc-feat">
+        <div class="t-result">3 sem.</div>
+        <div class="t-result-lbl">para recuperar o investimento</div>
+        <div class="t-s">★★★★★</div>
+        <p class="t-q">"Minha equipe parou de correr atrás de conversa fria. O sistema qualifica, agenda e entrega oportunidades prontas. O time agora só fecha."</p>
+        <div class="t-a"><div class="t-av">AF</div><div><div class="t-n">Ana Ferreira</div><div class="t-r">Diretora · Studio AF</div></div></div>
+      </div>
+      <div class="tc">
+        <div class="t-result">-40%</div>
+        <div class="t-result-lbl">no custo de aquisição</div>
+        <div class="t-s">★★★★★</div>
+        <p class="t-q">"A Web Xpace desenhou o fluxo com a nossa realidade. Em 3 semanas, o CAC caiu 40% e o volume de reuniões triplicou."</p>
+        <div class="t-a"><div class="t-av">CS</div><div><div class="t-n">Carlos Silva</div><div class="t-r">CEO · CS Construtora</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 7 · COMO FUNCIONA ════════ -->
+<div style="height:3px;background:linear-gradient(90deg,transparent 0%,rgba(90,24,176,.5) 30%,rgba(139,47,248,.7) 50%,rgba(90,24,176,.5) 70%,transparent 100%)"></div>
+<section id="como" style="position:relative;z-index:1">
+  <div class="wrap">
+    <div class="como-h rv">
+      <span class="tag">// implementação</span>
+      <h2>21 dias para sua<br><em>operação estar no ar.</em></h2>
+      <p class="sub" style="margin:.8rem auto 0;text-align:center">A Web Xpace não entrega acesso a uma ferramenta. Entrega uma operação configurada, testada e rodando.</p>
+    </div>
+
+    <div class="como-track">
+
+      <!-- STEP 1 -->
+      <div class="como-step rv" style="transition-delay:.05s">
+        <div class="cs-node">
+          <div class="cs-ring cs-ring-a"></div>
+          <div class="cs-ring cs-ring-b"></div>
+          <div class="cs-icon">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              <line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>
+            </svg>
+          </div>
+        </div>
+        <div class="cs-week">Semana 1</div>
+        <div class="cs-card">
+          <div class="cs-num">// 01</div>
+          <div class="cs-title">Diagnóstico e Briefing</div>
+          <div class="cs-desc">Entendemos o seu negócio a fundo antes de configurar qualquer coisa.</div>
+          <ul class="cs-items">
+            <li>Mapeamento do processo comercial</li>
+            <li>Análise dos pontos de perda de lead</li>
+            <li>Definição de fluxos e gatilhos</li>
+            <li>Aprovação do roteiro de automação</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- WIRE 1→2 -->
+      <div class="cs-wire" aria-hidden="true">
+        <div class="csw-line"><div class="csw-flow"></div></div>
+        <div class="csw-arw"></div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="como-step rv" style="transition-delay:.15s">
+        <div class="cs-node">
+          <div class="cs-ring cs-ring-a"></div>
+          <div class="cs-ring cs-ring-b"></div>
+          <div class="cs-icon">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="cs-week">Semana 2</div>
+        <div class="cs-card">
+          <div class="cs-num">// 02</div>
+          <div class="cs-title">Configuração</div>
+          <div class="cs-desc">Montamos a estrutura com a identidade e linguagem do seu negócio.</div>
+          <ul class="cs-items">
+            <li>Conexão do WhatsApp Oficial</li>
+            <li>Configuração da IA e dos fluxos</li>
+            <li>Integrações com suas ferramentas</li>
+            <li>Ajuste de tom, linguagem e conteúdo</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- WIRE 2→3 -->
+      <div class="cs-wire" aria-hidden="true">
+        <div class="csw-line"><div class="csw-flow"></div></div>
+        <div class="csw-arw"></div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="como-step rv" style="transition-delay:.28s">
+        <div class="cs-node">
+          <div class="cs-ring cs-ring-a"></div>
+          <div class="cs-ring cs-ring-b"></div>
+          <div class="cs-icon">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+              <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+              <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+              <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+            </svg>
+          </div>
+        </div>
+        <div class="cs-week">Semana 3</div>
+        <div class="cs-card">
+          <div class="cs-num">// 03</div>
+          <div class="cs-title">Testes e Ativação</div>
+          <div class="cs-desc">Testamos cada fluxo até você aprovar. Só ativamos quando está perfeito.</div>
+          <ul class="cs-items">
+            <li>Simulação de cenários reais</li>
+            <li>Ajustes e refinamentos</li>
+            <li>Treinamento da sua equipe</li>
+            <li>Aprovação e ativação final</li>
+          </ul>
+        </div>
+      </div>
+
+    </div><!-- /como-track -->
+
+    <!-- Stats bar -->
+
+  </div>
+</section>
+
+<!-- ════════ 8 · INVESTIMENTO ════════ -->
+<section id="plano" style="background:var(--bg3);position:relative;z-index:1">
+  <div class="wrap">
+    <div class="plano-h rv">
+      <span class="tag">// investimento</span>
+      <h2>Uma operação completa.<br><em>Um único investimento.</em></h2>
+      <p class="sub" style="margin:.8rem auto 0;text-align:center">Não é uma plataforma. É uma estrutura personalizada, configurada e entregue operando.</p>
+    </div>
+    <!-- Prova A+B: calculadora CTA -->
+    <!-- Urgência -->
+    <div style="text-align:center;margin-bottom:2rem" class="rv">
+      <span style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:99px;padding:.45rem 1.1rem;font-size:.72rem;font-weight:700;color:#F59E0B;letter-spacing:.06em">
+        <span style="width:6px;height:6px;border-radius:50%;background:#F59E0B;animation:pdot 2s ease infinite;display:inline-block"></span>
+        Apenas 6 implementações por mês · Restam 3 vagas em julho
+      </span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;max-width:900px;margin:0 auto" class="rv">
+      <div class="plan-price-box" style="height:fit-content">
+        <span class="ppb-tag">Oferta Web Xpace</span>
+        <div class="ppb-name">Sistema de Automação de Vendas</div>
+        <!-- ROI badge -->
+        <div style="margin-top:1rem;background:rgba(37,211,102,.07);border:1px solid rgba(37,211,102,.2);border-radius:10px;padding:.7rem 1rem;display:flex;align-items:center;gap:.6rem">
+          <span style="font-size:1.3rem">📈</span>
+          <div><div style="font-size:.65rem;font-weight:700;color:var(--g);letter-spacing:.08em;text-transform:uppercase">Retorno médio</div><div style="font-size:.84rem;color:var(--w);font-weight:600">Clientes recuperam o investimento em até 3 semanas</div></div>
+        </div>
+        <!-- Preço principal — Implementação -->
+        <div style="margin-top:1.6rem;padding-bottom:1.2rem;border-bottom:1px solid rgba(139,47,248,.12)">
+          <div class="pr-lbl" style="margin-bottom:.3rem">Implementação única</div>
+          <div style="display:flex;align-items:baseline;gap:.25rem;line-height:1">
+            <span style="font-size:1rem;font-weight:600;color:var(--m2);align-self:flex-start;margin-top:.35rem">R$</span>
+            <span style="font-size:3.2rem;font-weight:900;letter-spacing:-.04em;color:var(--w)">3.497</span>
+          </div>
+          <div class="pr-note" style="margin-top:.35rem">Operação personalizada, configurada e entregue rodando</div>
+        </div>
+        <!-- Preço secundário — Mensalidade -->
+        <div style="margin-top:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+          <div>
+            <div class="pr-lbl" style="margin-bottom:.2rem">Mensalidade</div>
+            <div style="display:flex;align-items:baseline;gap:.2rem">
+              <span style="font-size:.75rem;color:var(--m2);font-weight:600">R$</span>
+              <span style="font-size:1.35rem;font-weight:800;color:var(--m);letter-spacing:-.02em">1.997</span>
+              <span style="font-size:.7rem;color:var(--m2)">/mês</span>
+            </div>
+          </div>
+          <div class="pr-note" style="text-align:right;max-width:160px">Lailla Pro + suporte contínuo Web Xpace</div>
+        </div>
+        <div style="margin-top:1.4rem;background:rgba(37,211,102,.06);border:1px solid rgba(37,211,102,.18);border-radius:10px;padding:.9rem 1rem;text-align:center">
+          <div style="font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--g);margin-bottom:.3rem">Diagnóstico estratégico gratuito</div>
+          <div style="font-size:.8rem;color:var(--m)">Antes de qualquer contrato, um especialista analisa seu negócio sem custo.</div>
+        </div>
+        <div class="plan-cta-inner" style="margin-top:1.4rem">
+          <a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20marcar%20um%20diagn%C3%B3stico" target="_blank" rel="noopener" class="btn btn-p" style="width:100%;justify-content:center">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.549 4.122 1.51 5.858L.036 23.45a.75.75 0 00.918.918l5.594-1.474A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
+            Quero garantir minha vaga
+          </a>
+          <a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20d%C3%BAvidas" target="_blank" rel="noopener" class="btn btn-o" style="font-size:.84rem;padding:11px 22px;width:100%;justify-content:center;margin-top:.6rem">Tirar dúvidas primeiro</a>
+        </div>
+      </div>
+      <div class="feat-list" style="height:fit-content">
+        <div class="feat-item"><div class="fi-ico">💬</div><div class="fi-text">WhatsApp Oficial</div><div class="fi-check">✓</div></div>
+        <div class="feat-item"><div class="fi-ico">🤖</div><div class="fi-text">IA conversacional humanizada</div><div class="fi-check">✓</div></div>
+        <div class="feat-item"><div class="fi-ico">🎯</div><div class="fi-text">Qualificação automática</div><div class="fi-check">✓</div></div>
+        <div class="feat-item"><div class="fi-ico">📅</div><div class="fi-text">Agendamentos e confirmações</div><div class="fi-check">✓</div></div>
+        <div class="feat-item"><div class="fi-ico">🔁</div><div class="fi-text">Follow-up e recuperação de leads</div><div class="fi-check">✓</div></div>
+        <div class="feat-item"><div class="fi-ico">🔗</div><div class="fi-text">Integrações comerciais</div><div class="fi-check">✓</div></div>
+        <div class="feat-item"><div class="fi-ico">⚙️</div><div class="fi-text">Otimização contínua</div><div class="fi-check">✓</div></div>
+        <div class="feat-item"><div class="fi-ico">📊</div><div class="fi-text">Suporte estratégico mensal</div><div class="fi-check">✓</div></div>
+      </div>
+    </div>
+
+    <!-- CTA calculadora: prova por A+B -->
+    <div class="plano-proof rv" id="plano-proof-block">
+
+      <!-- Gráfico SVG animado de fundo -->
+      <div class="pp-chart-wrap" aria-hidden="true">
+        <svg width="100%" height="130" viewBox="0 0 600 130" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ppChartGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(37,211,102,.18)"/>
+              <stop offset="100%" stop-color="rgba(37,211,102,0)"/>
+            </linearGradient>
+          </defs>
+          <!-- fill area -->
+          <path class="pp-chart-fill" d="M0,110 C60,100 120,88 180,70 C240,52 300,42 360,28 C420,14 480,10 600,6 L600,130 L0,130 Z"/>
+          <!-- trend line -->
+          <path id="pp-line-path" class="pp-chart-line" d="M0,110 C60,100 120,88 180,70 C240,52 300,42 360,28 C420,14 480,10 600,6"/>
+          <!-- animated dot -->
+          <circle class="pp-chart-dot" r="5">
+            <animateMotion dur="3.5s" repeatCount="indefinite" rotate="auto">
+              <mpath href="#pp-line-path"/>
+            </animateMotion>
+          </circle>
+          <!-- sparkle dots -->
+          <circle cx="180" cy="70" r="2.5" fill="rgba(37,211,102,.5)"><animate attributeName="opacity" values="0;1;0" dur="2s" begin="0.8s" repeatCount="indefinite"/></circle>
+          <circle cx="360" cy="28" r="2.5" fill="rgba(37,211,102,.5)"><animate attributeName="opacity" values="0;1;0" dur="2s" begin="1.6s" repeatCount="indefinite"/></circle>
+        </svg>
+      </div>
+
+      <!-- Conteúdo centralizado -->
+      <div class="pp-tag"><span class="pp-dot"></span>Calculadora de ROI</div>
+      <div class="pp-title">Veja o retorno antes de decidir.</div>
+      <div class="pp-sub">Insira seu ticket médio e volume de leads. Em 90 segundos a simulação mostra, em reais, o que a Lailla traz para o seu caixa todo mês.</div>
+      <div class="pp-cta-row">
+        <button onclick="openCalc()" class="btn btn-g" style="border:none;cursor:pointer;font-size:.95rem;padding:14px 30px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Simular meu retorno agora
+        </button>
+        <span class="pp-hint">Gratuito · 90 segundos · Sem cadastro</span>
+      </div>
+
+      <!-- hidden elements kept for JS compatibility -->
+      <span id="pp-ganho-mes" style="display:none"></span>
+      <span id="pp-payback-stat" style="display:none"></span>
+      <span id="pp-loss-counter" style="display:none"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 9 · GARANTIA ════════ -->
+<div style="height:1px;background:linear-gradient(90deg,transparent,rgba(139,47,248,.2),transparent)"></div>
+<section id="garantia">
+  <div class="gar-wrap">
+
+    <!-- Left: statement -->
+    <div class="gar-left rv">
+      <div class="gar-eyebrow">
+        <div class="gar-eyebrow-line"></div>
+        <span class="tag" style="margin:0">// compromisso Web Xpace</span>
+      </div>
+      <h2>Não ativamos<br><em>e sumimos.</em></h2>
+      <p>A Web Xpace acompanha cada etapa, ajusta os fluxos e garante que a operação funcione dentro da realidade do seu negócio.</p>
+      <p><strong>Nosso objetivo não é ativar o sistema. É fazer você vender mais com ele.</strong></p>
+
+      <div class="gar-btns">
+        <a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20marcar%20um%20diagn%C3%B3stico" target="_blank" rel="noopener" class="btn btn-p">Quero minha análise gratuita</a>
+        <a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20d%C3%BAvidas" target="_blank" rel="noopener" class="btn btn-o">Falar com especialista</a>
+      </div>
+    </div>
+
+    <!-- Right: commitment cards -->
+    <div class="gar-cards rvr">
+      <div class="gar-card">
+        <div class="gar-card-icon">🔒</div>
+        <div class="gar-card-title">Operação supervisionada</div>
+        <div class="gar-card-desc">Acompanhamos do briefing à ativação, sem deixar nada solto</div>
+      </div>
+      <div class="gar-card">
+        <div class="gar-card-icon">✅</div>
+        <div class="gar-card-title">Sua aprovação primeiro</div>
+        <div class="gar-card-desc">Nenhum fluxo entra em produção sem o seu aval explícito</div>
+      </div>
+      <div class="gar-card">
+        <div class="gar-card-icon">⚡</div>
+        <div class="gar-card-title">Ajustes sem custo extra</div>
+        <div class="gar-card-desc">Otimizações contínuas já inclusas na mensalidade, sempre</div>
+      </div>
+      <div class="gar-card">
+        <div class="gar-card-icon">📞</div>
+        <div class="gar-card-title">Suporte direto, sem fila</div>
+        <div class="gar-card-desc">Acesso direto ao time Web Xpace, sem ticket ou bot de suporte</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════ 10 · FAQ ════════ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="faq-h rv">
+      <span class="tag">// dúvidas frequentes</span>
+      <h2>Perguntas que todo<br><em>empresário faz antes</em></h2>
+    </div>
+    <div class="faq-list rv" style="transition-delay:.1s">
+      <div class="faq-item open">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Funciona para empresa pequena, com pouca equipe?
+          <span class="faq-ic">+</span>
+        </button>
+        <div class="faq-a"><p>Sim. A Lailla foi desenhada exatamente para empresas de médio porte onde <strong>uma pessoa não consegue responder tudo na velocidade certa.</strong> Quanto menor a equipe, maior o impacto: a automação elimina o gargalo de atendimento sem contratar ninguém.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Preciso trocar meu CRM ou sistema atual?
+          <span class="faq-ic">+</span>
+        </button>
+        <div class="faq-a"><p>Não. A Lailla se conecta ao seu fluxo atual. <strong>Não é necessário abandonar nenhuma ferramenta.</strong> Fazemos as integrações durante a semana de configuração: CRM, agendas, planilhas ou sistemas próprios.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          O que acontece depois dos 21 dias de implementação?
+          <span class="faq-ic">+</span>
+        </button>
+        <div class="faq-a"><p>A operação entra em produção e você começa a ver resultados imediatamente. A mensalidade cobre <strong>a plataforma Lailla Pro, suporte da Web Xpace e otimizações contínuas</strong> conforme o comportamento dos seus leads evolui.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          A IA vai parecer um robô para meus clientes?
+          <span class="faq-ic">+</span>
+        </button>
+        <div class="faq-a"><p>Não. O tom, a linguagem e o ritmo são configurados especificamente para o seu negócio. <strong>Clientes relatam que não percebem que estão falando com uma IA</strong> nos primeiros estágios da conversa. O objetivo é ser indistinguível de um bom atendente humano.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          E se não funcionar para o meu negócio?
+          <span class="faq-ic">+</span>
+        </button>
+        <div class="faq-a"><p>Por isso fazemos o diagnóstico estratégico gratuito antes de qualquer contrato. <strong>Se identificarmos que a Lailla não é o fit certo para o seu modelo, não seguimos em frente.</strong> Nosso interesse é em resultado, não em vender a qualquer custo.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 11 · CTA WHATSAPP ════════ -->
+<div style="height:1px;background:linear-gradient(90deg,transparent,rgba(139,47,248,.12),transparent)"></div>
+<section id="cta" style="background:var(--bg);position:relative;z-index:1;text-align:center">
+  <div class="wrap">
+    <div class="cta-box rv">
+      <span class="tag">// próximo passo</span>
+      <h2>Uma conversa de 20 minutos<br>pode mudar sua <em>operação inteira</em></h2>
+      <p class="cta-sub">Deixe seus dados. A Lailla vai chamar no WhatsApp, entender seu negócio e agendar sua reunião estratégica gratuita com o time Web Xpace.</p>
+
+      <!-- Journey visual -->
+      <div class="cta-journey">
+        <div class="cj-step">
+          <div class="cj-icon" style="background:rgba(139,47,248,.12);border:1px solid var(--pb)">📋</div>
+          <div class="cj-lbl">Você preenche</div>
+        </div>
+        <div class="cj-arrow">→</div>
+        <div class="cj-step">
+          <div class="cj-icon" style="background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.25)">💬</div>
+          <div class="cj-lbl">Lailla chama</div>
+        </div>
+        <div class="cj-arrow">→</div>
+        <div class="cj-step">
+          <div class="cj-icon" style="background:rgba(139,47,248,.12);border:1px solid var(--pb)">🎯</div>
+          <div class="cj-lbl">Reunião agendada</div>
+        </div>
+        <div class="cj-arrow">→</div>
+        <div class="cj-step">
+          <div class="cj-icon" style="background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.25)">🚀</div>
+          <div class="cj-lbl">Operação no ar</div>
+        </div>
+      </div>
+
+      <form class="f-row" onsubmit="submitForm(event)">
+        <input type="text" class="fi" placeholder="Seu nome" required>
+        <input type="tel" class="fi" placeholder="WhatsApp com DDD" required>
+        <button type="button" onclick="window.open('https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20marcar%20um%20diagn%C3%B3stico','_blank')" class="fsub">Falar com a Lailla agora →</button>
+      </form>
+      <p class="fpriv">🔒 Sem spam. A Lailla vai chamar no WhatsApp em até 5 minutos.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fl">Lailla<span>.</span></div>
+  <p class="fc">© 2025 Web Xpace · Todos os direitos reservados</p>
+  <a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20d%C3%BAvidas" target="_blank" rel="noopener" class="fw">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.549 4.122 1.51 5.858L.036 23.45a.75.75 0 00.918.918l5.594-1.474A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
+    Falar no WhatsApp
+  </a>
+</footer>
+
+<a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20d%C3%BAvidas" target="_blank" rel="noopener" class="wf" aria-label="Falar no WhatsApp">
+  <span class="wf-ring"></span>
+  <span class="wf-ring wf-ring2"></span>
+  <span class="wf-icon">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="#07070F" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.04 21.94a.5.5 0 00.613.613l4.772-1.398A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/>
+      <path d="M8.593 7.3c-.22-.012-.46.003-.696.113-.196.091-.37.234-.544.407-.33.338-.694.862-.82 1.49-.195.978.1 2.094.98 3.132.88 1.038 2.504 2.516 4.877 3.132.716.187 1.36.21 1.908.076.548-.134 1.012-.42 1.35-.79.185-.203.322-.428.398-.645.076-.217.088-.42.044-.588-.044-.168-.155-.318-.325-.452-.336-.26-1.33-.817-1.623-.944-.294-.127-.517-.12-.703.044-.187.164-.435.46-.638.64-.102.09-.207.114-.33.058-.124-.056-.543-.23-1.073-.634-.53-.404-.908-.91-1.04-1.044-.073-.077-.078-.176-.017-.295.183-.355.42-.617.52-.807.1-.19.12-.4.04-.6-.16-.408-.62-1.424-.78-1.71-.1-.19-.22-.28-.37-.302z" fill="#25D366"/>
+    </svg>
+  </span>
+</a>
+<script>
+/* ── CURSOR (desktop only) ── */
+if(window.matchMedia('(hover:hover)').matches){
+  const C=document.getElementById('cursor'),R=document.getElementById('cring');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;C.style.left=mx+'px';C.style.top=my+'px'},{passive:true});
+  (function loop(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;R.style.left=rx+'px';R.style.top=ry+'px';requestAnimationFrame(loop)})();
+  document.querySelectorAll('a,button,.pqc,.tl-card,.tc,.sc-row,.ci,.dph,.feat-item').forEach(el=>{
+    el.addEventListener('mouseenter',()=>document.body.classList.add('ch'));
+    el.addEventListener('mouseleave',()=>document.body.classList.remove('ch'));
+  });
+  document.addEventListener('mousedown',()=>document.body.classList.add('ck'));
+  document.addEventListener('mouseup',()=>document.body.classList.remove('ck'));
+}
+
+/* ── REVEAL ── */
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.1,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv,.rvl,.rvr').forEach(el=>obs.observe(el));
+
+/* ── PHONE CHAT LOOP ── */
+function chatLoop(id){
+  const items=[...document.querySelectorAll('#'+id+' .pm, #'+id+' .ptag')];
+  let i=0;
+  function reset(){items.forEach(m=>{m.style.cssText='opacity:0;animation:none'});i=0}
+  function next(){
+    if(i<items.length){items[i].style.cssText='animation:mpop .3s var(--ease) forwards';i++;setTimeout(next,1100)}
+    else{setTimeout(()=>{reset();setTimeout(next,500)},3500)}
+  }
+  reset();setTimeout(next,700);
+}
+chatLoop('pmsgs');
+
+/* ── DASHBOARD CHAT LOOP ── */
+function dashLoop(){
+  const items=[...document.querySelectorAll('#dmsgs .hm')];
+  let i=0;
+  function reset(){items.forEach(m=>{m.style.cssText='opacity:0;animation:none'});i=0}
+  function next(){
+    if(i<items.length){items[i].style.cssText='animation:mpop .3s var(--ease) forwards';i++;setTimeout(next,1100)}
+    else{setTimeout(()=>{reset();setTimeout(next,500)},4000)}
+  }
+  reset();setTimeout(next,1000);
+}
+dashLoop();
+
+/* ── COUNTERS ── */
+function counter(id,to,sfx){
+  const el=document.getElementById(id);if(!el)return;
+  const dur=1500,s=performance.now();
+  (function u(n){const p=Math.min((n-s)/dur,1),e=1-Math.pow(1-p,3);el.textContent=Math.floor(to*e)+(sfx||'');if(p<1)requestAnimationFrame(u)})(s);
+}
+new IntersectionObserver(en=>en.forEach(e=>{
+  if(e.isIntersecting){counter('c1',47);counter('c2',63,'%');counter('c3',18);}
+}),{threshold:.5}).observe(document.getElementById('dashboard')||document.body);
+
+/* ── MAGNETIC BUTTONS (desktop) ── */
+if(window.matchMedia('(hover:hover)').matches){
+  document.querySelectorAll('.btn-p').forEach(b=>{
+    b.addEventListener('mousemove',e=>{const r=b.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)*.12,y=(e.clientY-r.top-r.height/2)*.12;b.style.transform=`translate(${x}px,${y}px) translateY(-3px)`});
+    b.addEventListener('mouseleave',()=>b.style.transform='');
+  });
+}
+
+/* ── PARA QUEM TABS ── */
+let pqInteracted = false;
+function pqAnimCounters(panel){
+  panel.querySelectorAll('.stat-num').forEach(el=>{
+    const to=parseInt(el.dataset.to), sfx=el.dataset.sfx||'';
+    const dur=1200, s=performance.now();
+    (function tick(now){
+      const p=Math.min((now-s)/dur,1), ease=1-Math.pow(1-p,3);
+      el.textContent=Math.floor(to*ease)+sfx;
+      if(p<1) requestAnimationFrame(tick);
+    })(s);
+  });
+}
+function pqSwitch(idx, btn){
+  document.querySelectorAll('.pq-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.pq-panel').forEach(p=>p.classList.remove('active'));
+  const tab = btn || document.querySelectorAll('.pq-tab')[idx];
+  if(tab) tab.classList.add('active');
+  const panel = document.getElementById('pq'+idx);
+  if(panel){ panel.classList.add('active'); pqAnimCounters(panel); }
+  if(!pqInteracted){
+    pqInteracted = true;
+    const hint = document.getElementById('pq-hint');
+    if(hint) hint.classList.add('hidden');
+  }
+}
+/* On first scroll into view: animate counters for panel 0 + gentle tab cycle */
+(function(){
+  const section = document.getElementById('paraquem');
+  if(!section) return;
+  let done = false;
+  new IntersectionObserver(entries=>{
+    if(!entries[0].isIntersecting || done) return;
+    done = true;
+    pqAnimCounters(document.getElementById('pq0'));
+    /* Slow, one-time cycle through tabs to hint interactivity */
+    if(!pqInteracted){
+      [1,2,3,0].forEach((i, step)=>{
+        setTimeout(()=>{
+          if(pqInteracted) return;
+          document.querySelectorAll('.pq-tab').forEach(t=>t.classList.remove('active'));
+          document.querySelectorAll('.pq-panel').forEach(p=>p.classList.remove('active'));
+          const t=document.querySelectorAll('.pq-tab')[i]; if(t) t.classList.add('active');
+          const p=document.getElementById('pq'+i); if(p){ p.classList.add('active'); pqAnimCounters(p); }
+        }, 1800 + step * 1600);
+      });
+    }
+  },{threshold:.35}).observe(section);
+})();
+
+/* ── DEMO (§3) · CHROMATIC WAVE SHADER + PURPLE CURSOR ── */
+(function(){
+  /* --- cursor --- */
+  const orb=document.getElementById('demo-cursor');
+  const sec=document.getElementById('demo');
+  if(orb&&sec){
+    let cx=0,cy=0,tx=0,ty=0,inside=false;
+    sec.addEventListener('mouseenter',()=>{orb.classList.add('active');inside=true;});
+    sec.addEventListener('mouseleave',()=>{orb.classList.remove('active');inside=false;});
+    sec.addEventListener('mousemove',e=>{tx=e.clientX;ty=e.clientY;});
+    (function lerp(){
+      cx+=(tx-cx)*.12;cy+=(ty-cy)*.12;
+      orb.style.left=cx+'px';orb.style.top=cy+'px';
+      requestAnimationFrame(lerp);
+    })();
+  }
+  /* --- shader --- */
+  const canvas=document.getElementById('demo-canvas');
+  if(!canvas)return;
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});
+  if(!gl)return;
+  const vert=`attribute vec4 aPos;void main(){gl_Position=aPos;}`;
+  const frag=`
+    precision highp float;
+    uniform vec2 resolution;
+    uniform float time;
+    uniform float xScale;
+    uniform float yScale;
+    uniform float distortion;
+    void main(){
+      vec2 p=(gl_FragCoord.xy*2.0-resolution)/min(resolution.x,resolution.y);
+      float d=length(p)*distortion;
+      float rx=p.x*(1.0+d);
+      float gx=p.x;
+      float bx=p.x*(1.0-d);
+      float r=0.05/abs(p.y+sin((rx+time)*xScale)*yScale);
+      float g=0.05/abs(p.y+sin((gx+time)*xScale)*yScale);
+      float b=0.05/abs(p.y+sin((bx+time)*xScale)*yScale);
+      gl_FragColor=vec4(r,g,b,1.0);
+    }
+  `;
+  function mkS(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh;}
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mkS(gl.VERTEX_SHADER,vert));
+  gl.attachShader(prog,mkS(gl.FRAGMENT_SHADER,frag));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+  const ap=gl.getAttribLocation(prog,'aPos');
+  gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+  const uRes=gl.getUniformLocation(prog,'resolution');
+  const uTime=gl.getUniformLocation(prog,'time');
+  gl.uniform1f(gl.getUniformLocation(prog,'xScale'),1.0);
+  gl.uniform1f(gl.getUniformLocation(prog,'yScale'),0.5);
+  gl.uniform1f(gl.getUniformLocation(prog,'distortion'),0.05);
+  let t=0,visible=true;
+  new IntersectionObserver(([e])=>visible=e.isIntersecting,{threshold:.05}).observe(canvas.parentElement);
+  function resize(){
+    const p=canvas.parentElement;
+    const w=Math.floor(p.offsetWidth*.55),h=Math.floor(p.offsetHeight*.55);
+    canvas.width=w;canvas.height=h;
+    gl.viewport(0,0,w,h);gl.uniform2f(uRes,w,h);
+  }
+  new ResizeObserver(resize).observe(canvas.parentElement);
+  resize();
+  (function loop(){
+    if(visible&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches){
+      t+=0.008;gl.uniform1f(uTime,t);gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ── FAQ ACCORDION ── */
+function toggleFaq(btn){
+  const item=btn.closest('.faq-item');
+  const isOpen=item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i=>i.classList.remove('open'));
+  if(!isOpen)item.classList.add('open');
+}
+
+/* ── FORM ── */
+function submitForm(e){
+  e.preventDefault();
+  const b=e.target.querySelector('.fsub');
+  b.textContent='✅ Enviado! Aguarde o contato.';
+  b.style.background='rgba(139,47,248,.55)';
+  b.disabled=true;
+}
+
+/* ── HERO PLASMA SHADER ── */
+(function(){
+  const canvas=document.getElementById('hero-canvas');
+  if(!canvas)return;
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});
+  if(!gl)return;
+  const vert=`attribute vec4 aPos;void main(){gl_Position=aPos;}`;
+  const frag=`
+    precision highp float;
+    uniform vec2 iResolution;
+    uniform float iTime;
+    const float overallSpeed=0.2;
+    const float gridSmoothWidth=0.015;
+    const float axisWidth=0.05;
+    const float majorLineWidth=0.025;
+    const float minorLineWidth=0.0125;
+    const float majorLineFrequency=5.0;
+    const float minorLineFrequency=1.0;
+    const float scale=5.0;
+    const vec4 lineColor=vec4(0.4,0.2,0.8,1.0);
+    const float minLineWidth=0.01;
+    const float maxLineWidth=0.2;
+    const float lineSpeed=1.0*overallSpeed;
+    const float lineAmplitude=1.0;
+    const float lineFrequency=0.2;
+    const float warpSpeed=0.2*overallSpeed;
+    const float warpFrequency=0.5;
+    const float warpAmplitude=1.0;
+    const float offsetFrequency=0.5;
+    const float offsetSpeed=1.33*overallSpeed;
+    const float minOffsetSpread=0.6;
+    const float maxOffsetSpread=2.0;
+    #define drawSmoothLine(pos,hw,t) smoothstep(hw,0.0,abs(pos-(t)))
+    #define drawCrispLine(pos,hw,t) smoothstep(hw+gridSmoothWidth,hw,abs(pos-(t)))
+    #define drawCircle(pos,r,coord) smoothstep(r+gridSmoothWidth,r,length(coord-(pos)))
+    float random(float t){return(cos(t)+cos(t*1.3+1.3)+cos(t*1.4+1.4))/3.0;}
+    float getPlasmaY(float x,float hf,float off){return random(x*lineFrequency+iTime*lineSpeed)*hf*lineAmplitude+off;}
+    void main(){
+      vec2 uv=gl_FragCoord.xy/iResolution.xy;
+      vec2 space=(gl_FragCoord.xy-iResolution.xy/2.0)/iResolution.x*2.0*scale;
+      float hf=1.0-(cos(uv.x*6.28)*0.5+0.5);
+      float vf=1.0-(cos(uv.y*6.28)*0.5+0.5);
+      space.y+=random(space.x*warpFrequency+iTime*warpSpeed)*warpAmplitude*(0.5+hf);
+      space.x+=random(space.y*warpFrequency+iTime*warpSpeed+2.0)*warpAmplitude*hf;
+      vec4 lines=vec4(0.0);
+      for(int l=0;l<16;l++){
+        float ni=float(l)/16.0;
+        float ot=iTime*offsetSpeed;
+        float op=float(l)+space.x*offsetFrequency;
+        float rnd=random(op+ot)*0.5+0.5;
+        float hw=mix(minLineWidth,maxLineWidth,rnd*hf)/2.0;
+        float off=random(op+ot*(1.0+ni))*mix(minOffsetSpread,maxOffsetSpread,hf);
+        float lp=getPlasmaY(space.x,hf,off);
+        float line=drawSmoothLine(lp,hw,space.y)/2.0+drawCrispLine(lp,hw*0.15,space.y);
+        float cx=mod(float(l)+iTime*lineSpeed,25.0)-12.0;
+        vec2 cp=vec2(cx,getPlasmaY(cx,hf,off));
+        line+=drawCircle(cp,0.01,space)*4.0;
+        lines+=line*lineColor*rnd;
+      }
+      vec4 bg=mix(vec4(0.1,0.1,0.3,1.0),vec4(0.3,0.1,0.5,1.0),uv.x);
+      bg*=vf;bg.a=1.0;
+      gl_FragColor=bg+lines;
+    }`;
+  function mkS(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh;}
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mkS(gl.VERTEX_SHADER,vert));
+  gl.attachShader(prog,mkS(gl.FRAGMENT_SHADER,frag));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'aPos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const uT=gl.getUniformLocation(prog,'iTime'),uR=gl.getUniformLocation(prog,'iResolution');
+  function resize(){
+    const w=canvas.parentElement.offsetWidth,h=canvas.parentElement.offsetHeight||window.innerHeight;
+    canvas.width=Math.floor(w*0.6);canvas.height=Math.floor(h*0.6);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.uniform2f(uR,canvas.width,canvas.height);
+  }
+  window.addEventListener('resize',resize);resize();
+  let st=Date.now(),raf;
+  function draw(){raf=requestAnimationFrame(draw);gl.uniform1f(uT,(Date.now()-st)/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+  draw();
+})();
+
+/* ── DASHBOARD AURORA WebGL ── */
+(function(){
+  const canvas=document.getElementById('aurora-canvas');
+  if(!canvas)return;
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});
+  if(!gl)return;
+  const vert=`attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
+  const frag=`
+    precision mediump float;
+    uniform float t;uniform vec2 res;
+    #define N 3
+    float rnd(vec2 n){return fract(sin(dot(n,vec2(12.9898,4.1414)))*43758.5453);}
+    float noise(vec2 p){vec2 i=floor(p);vec2 u=fract(p);u=u*u*(3.-2.*u);return mix(mix(rnd(i),rnd(i+vec2(1,0)),u.x),mix(rnd(i+vec2(0,1)),rnd(i+vec2(1,1)),u.x),u.y);}
+    float fbm(vec2 x){float v=0.;float a=.3;mat2 r=mat2(.87,.5,-.5,.87);for(int i=0;i<N;i++){v+=a*noise(x);x=r*x*2.+100.;a*=.4;}return v;}
+    void main(){
+      vec2 uv=gl_FragCoord.xy/res;
+      vec2 p=(gl_FragCoord.xy-res*.5)/res.y*mat2(5.,-3.,3.,5.);
+      float f=2.+fbm(p+vec2(t*4.,0))*.5;
+      vec4 o=vec4(0);
+      for(float i=0.;i<28.;i++){
+        vec2 v=p+cos(i*i+(t+p.x*.06)*.025+i*vec2(13,11))*3.+vec2(sin(t*2.+i)*.002,0);
+        vec4 c=vec4(.08+.25*sin(i*.18+t*.3),.25+.4*cos(i*.25+t*.4),.55+.3*sin(i*.35+t*.25),1);
+        float thin=smoothstep(0.,1.,i/28.)*.5;
+        o+=c*exp(sin(i*i+t*.7))/length(max(v,vec2(v.x*f*.015,v.y*1.5)))*thin;
+      }
+      o=tanh(pow(o/80.,vec4(1.5)))*1.3;
+      gl_FragColor=vec4(o.rgb,1);
+    }`;
+  function mkShader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mkShader(gl.VERTEX_SHADER,vert));
+  gl.attachShader(prog,mkShader(gl.FRAGMENT_SHADER,frag));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const uT=gl.getUniformLocation(prog,'t'),uR=gl.getUniformLocation(prog,'res');
+  function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.floor(r.width*.5));canvas.height=Math.max(1,Math.floor(r.height*.5));gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(uR,canvas.width,canvas.height);}
+  new ResizeObserver(resize).observe(canvas);resize();
+  let start=performance.now(),raf;
+  function draw(){raf=requestAnimationFrame(draw);gl.uniform1f(uT,(performance.now()-start)*.001*.4);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+  new IntersectionObserver(en=>{if(en[0].isIntersecting){start=performance.now()-start;draw();}else cancelAnimationFrame(raf);},{threshold:.05}).observe(canvas);
+})();
+</script>
+
+<!-- ═══ CALCULATOR MODAL ═══ -->
+<div id="quiz-overlay" class="quiz-overlay" onclick="if(event.target===this)closeQuiz()">
+  <div class="quiz-box">
+    <button class="quiz-close" onclick="closeQuiz()" aria-label="Fechar">×</button>
+    <div class="quiz-logo"><span class="quiz-logo-dot"></span><span class="quiz-logo-lbl">Calculadora de ROI · Lailla</span></div>
+    <h3 class="quiz-title">2 números para revelar quanto você perde por mês</h3>
+    <p class="quiz-sub">Preencha abaixo. A simulação abre já carregada com os seus dados, sem precisar alterar nada dentro da tabela.</p>
+    <div class="quiz-fields">
+      <div>
+        <label class="quiz-label" for="q-ticket">Ticket médio por venda</label>
+        <div class="quiz-input-wrap">
+          <span class="quiz-affix quiz-affix-pre">R$</span>
+          <input type="number" id="q-ticket" class="quiz-input" placeholder="1.500" min="1" step="100">
+        </div>
+      </div>
+      <div>
+        <label class="quiz-label" for="q-leads">Leads que chegam por dia</label>
+        <div class="quiz-input-wrap">
+          <input type="number" id="q-leads" class="quiz-input" placeholder="20" min="1">
+          <span class="quiz-affix quiz-affix-suf">leads / dia</span>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-p quiz-submit" onclick="submitQuiz()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Ver quanto estou perdendo
+    </button>
+    <p class="quiz-foot">Sem cadastro · Resultado imediato · 100% gratuito</p>
+  </div>
+</div>
+
+<div id="calc-modal" class="cm-overlay" onclick="if(event.target===this)closeCalc()">
+  <div class="cm-box">
+
+    <!-- HEADER -->
+    <div class="cm-header">
+      <div class="cm-brand">
+        <div class="cm-dot"></div>
+        <span class="cm-brand-label">Diagnóstico Estratégico</span>
+      </div>
+      <div class="cm-hdr-right">
+        <div class="cm-tabs">
+          <button class="cm-tab active" onclick="calcTab(0)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:.3rem"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Simulação
+          </button>
+          <button class="cm-tab" onclick="calcTab(1)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:.3rem"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            Investimento
+          </button>
+        </div>
+        <button class="cm-close" onclick="closeCalc()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── ABA 1: SIMULAÇÃO ── -->
+    <div id="cm-sim" class="cm-view active">
+      <div class="cm-sim-intro">
+        <div class="cm-sim-intro-icon">📊</div>
+        <p>Preencha com os dados reais do seu negócio. Os cenários mostram <strong>o que você fatura hoje</strong> vs. <strong>o que é possível com automação</strong>. Os valores são editáveis.</p>
+      </div>
+
+      <div class="cm-scenarios">
+        <!-- Atual -->
+        <div class="cm-sc sc-atual">
+          <div class="cm-sc-badge"><span class="cm-sc-badge-dot"></span>Hoje, sem Lailla</div>
+          <div class="cm-field"><label>Ticket Médio (R$)</label><input type="number" id="s0-ticket" value="1500" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Contatos / Dia</label><input type="number" id="s0-cpd" value="20" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Atendidos / Dia</label><input type="number" id="s0-att" value="10" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Convertidos / Dia</label><input type="number" id="s0-conv" value="0.5" step="0.1" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Dias Úteis / Mês</label><input type="number" id="s0-days" value="26" oninput="calcUpdate()"></div>
+          <div class="cm-divs"></div>
+          <div class="cm-result">
+            <div class="cm-res-item"><span class="cm-res-label">Taxa de Conversão</span><span class="cm-res-val" id="s0-rate">5.0%</span></div>
+            <div class="cm-res-item"><span class="cm-res-label">Vendas / Mês</span><span class="cm-res-val" id="s0-sales">13</span></div>
+            <div class="cm-res-item"><span class="cm-res-label">Faturamento / Mês</span><span class="cm-res-val" id="s0-rev">R$19.500</span></div>
+          </div>
+        </div>
+        <!-- Pessimista -->
+        <div class="cm-sc sc-pessimista">
+          <div class="cm-sc-badge"><span class="cm-sc-badge-dot"></span>Pessimista</div>
+          <div class="cm-field"><label>Ticket Médio (R$)</label><input type="number" id="s1-ticket" value="1500" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Contatos / Dia</label><input type="number" id="s1-cpd" value="20" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Atendidos / Dia</label><input type="number" id="s1-att" value="18" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Convertidos / Dia</label><input type="number" id="s1-conv" value="1" step="0.1" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Dias Úteis / Mês</label><input type="number" id="s1-days" value="26" oninput="calcUpdate()"></div>
+          <div class="cm-divs"></div>
+          <div class="cm-result">
+            <div class="cm-res-item"><span class="cm-res-label">Taxa de Conversão</span><span class="cm-res-val" id="s1-rate">5.6%</span></div>
+            <div class="cm-res-item"><span class="cm-res-label">Vendas / Mês</span><span class="cm-res-val" id="s1-sales">26</span></div>
+            <div class="cm-res-item"><span class="cm-res-label">Faturamento / Mês</span><span class="cm-res-val" id="s1-rev">R$39.000</span></div>
+          </div>
+        </div>
+        <!-- Realista -->
+        <div class="cm-sc sc-realista">
+          <div class="cm-sc-badge"><span class="cm-sc-badge-dot"></span>Realista com Lailla</div>
+          <div class="cm-field"><label>Ticket Médio (R$)</label><input type="number" id="s2-ticket" value="1500" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Contatos / Dia</label><input type="number" id="s2-cpd" value="25" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Atendidos / Dia</label><input type="number" id="s2-att" value="25" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Convertidos / Dia</label><input type="number" id="s2-conv" value="2.5" step="0.1" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Dias Úteis / Mês</label><input type="number" id="s2-days" value="26" oninput="calcUpdate()"></div>
+          <div class="cm-divs"></div>
+          <div class="cm-result">
+            <div class="cm-res-item"><span class="cm-res-label">Taxa de Conversão</span><span class="cm-res-val" id="s2-rate">10.0%</span></div>
+            <div class="cm-res-item"><span class="cm-res-label">Vendas / Mês</span><span class="cm-res-val" id="s2-sales">65</span></div>
+            <div class="cm-res-item"><span class="cm-res-label">Faturamento / Mês</span><span class="cm-res-val" id="s2-rev">R$97.500</span></div>
+          </div>
+          <div class="cm-delta">
+            <div class="cm-delta-label">Ganho vs. hoje</div>
+            <div class="cm-delta-val" id="s2-delta">+R$78.000</div>
+          </div>
+        </div>
+        <!-- Otimista -->
+        <div class="cm-sc sc-otimista">
+          <div class="cm-sc-badge"><span class="cm-sc-badge-dot"></span>Otimista</div>
+          <div class="cm-field"><label>Ticket Médio (R$)</label><input type="number" id="s3-ticket" value="1500" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Contatos / Dia</label><input type="number" id="s3-cpd" value="30" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Atendidos / Dia</label><input type="number" id="s3-att" value="30" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Convertidos / Dia</label><input type="number" id="s3-conv" value="4.5" step="0.1" oninput="calcUpdate()"></div>
+          <div class="cm-field"><label>Dias Úteis / Mês</label><input type="number" id="s3-days" value="26" oninput="calcUpdate()"></div>
+          <div class="cm-divs"></div>
+          <div class="cm-result">
+            <div class="cm-res-item"><span class="cm-res-label">Taxa de Conversão</span><span class="cm-res-val" id="s3-rate">15.0%</span></div>
+            <div class="cm-res-item"><span class="cm-res-label">Vendas / Mês</span><span class="cm-res-val" id="s3-sales">117</span></div>
+            <div class="cm-res-item"><span class="cm-res-label">Faturamento / Mês</span><span class="cm-res-val" id="s3-rev">R$175.500</span></div>
+          </div>
+          <div class="cm-delta">
+            <div class="cm-delta-label">Ganho vs. hoje</div>
+            <div class="cm-delta-val" id="s3-delta">+R$156.000</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary bar -->
+      <div class="cm-sum-bar">
+        <div class="cm-sum-item loss">
+          <div class="cm-sum-label">Deixando na mesa / mês</div>
+          <div class="cm-sum-val" id="sum-loss">R$78.000</div>
+          <div class="cm-sum-sub">diferença entre hoje e cenário realista</div>
+        </div>
+        <div class="cm-sum-item gain">
+          <div class="cm-sum-label">Potencial realista / mês</div>
+          <div class="cm-sum-val" id="sum-gain">R$97.500</div>
+          <div class="cm-sum-sub">com automação Lailla ativa</div>
+        </div>
+        <div class="cm-sum-item cta-hint">
+          <div class="cm-sum-label">Retorno anual estimado</div>
+          <div class="cm-sum-val" id="sum-annual">R$936.000</div>
+          <div class="cm-sum-sub">no cenário realista em 12 meses</div>
+        </div>
+      </div>
+
+      <div class="cm-sim-cta">
+        <button onclick="calcTab(1)" class="btn btn-p" style="font-size:.82rem;padding:11px 22px;border:none;cursor:pointer">
+          Ver quanto custa implementar
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+        <span class="cm-sim-cta-note">Ajuste os valores. Eles refletem no investimento.</span>
+      </div>
+    </div>
+
+    <!-- ── ABA 2: INVESTIMENTO ── -->
+    <div id="cm-inv" class="cm-view">
+
+      <!-- Gain first: what Lailla brings in -->
+      <div class="cm-gain-hero">
+        <div class="cm-gain-left">
+          <div class="cm-gain-lbl">Recuperado com Lailla / mês</div>
+          <div class="cm-gain-num" id="inv-ganho">+R$78.000</div>
+          <div class="cm-gain-sub" id="inv-equiv">equivale a 52 fechamentos recuperados</div>
+        </div>
+        <div class="cm-gain-right">
+          <div class="cm-roi-badge">
+            <div class="cm-roi-badge-num" id="inv-roi-mult">34×</div>
+            <div class="cm-roi-badge-lbl">retorno<br>do investimento</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secondary metrics -->
+      <div class="cm-roi-strip">
+        <div class="cm-roi-item ri-payback">
+          <div class="cm-roi-lbl">Payback do setup</div>
+          <div class="cm-roi-val" id="inv-payback">~1 dia</div>
+          <div class="cm-roi-sub">para recuperar R$3.497</div>
+        </div>
+        <div class="cm-roi-item ri-annual">
+          <div class="cm-roi-lbl">Retorno anual estimado</div>
+          <div class="cm-roi-val" id="inv-annual">R$936.000</div>
+          <div class="cm-roi-sub">12 meses no cenário realista</div>
+        </div>
+        <div class="cm-roi-item ri-loss">
+          <div class="cm-roi-lbl">Perdido hoje / mês</div>
+          <div class="cm-roi-val" id="inv-loss-sm">R$78.000</div>
+          <div class="cm-roi-sub">sem automação de atendimento</div>
+        </div>
+      </div>
+
+      <!-- Investment breakdown -->
+      <div class="cm-price-block">
+        <div class="cm-price-block-title">O que você investe</div>
+        <div class="cm-price-row">
+          <div class="cm-price-info">
+            <div class="cm-price-eyebrow">Setup · Único</div>
+            <div class="cm-price-name">Implementação completa</div>
+            <div class="cm-price-desc">Operação configurada, treinada e entregue rodando em até 30 dias</div>
+          </div>
+          <div class="cm-price-val">
+            <div class="cm-price-num"><sup>R$</sup>3.497</div>
+            <div class="cm-price-note">ou 6× R$583 sem juros</div>
+          </div>
+        </div>
+
+        <div class="cm-price-divider"></div>
+
+        <div class="cm-price-monthly">
+          <div>
+            <div class="cm-price-eyebrow">Mensalidade · Recorrente</div>
+            <div class="cm-price-name" style="margin-bottom:.4rem">Plano Pro + Suporte Web Xpace</div>
+            <div class="cm-monthly-breakdown">
+              <div class="cm-mb-item">Lailla Pro <strong>R$997</strong></div>
+              <span class="cm-mb-plus">+</span>
+              <div class="cm-mb-item">Suporte <strong>R$1.000</strong></div>
+            </div>
+          </div>
+          <div class="cm-monthly-total">
+            <div class="cm-monthly-total-num"><sup>R$</sup>1.997</div>
+            <div class="cm-monthly-total-sub">/ mês · tudo incluso</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Features incluídas -->
+      <div class="cm-features">
+        <div class="cm-feat">Atendente, Qualificador e Recuperador de IA</div>
+        <div class="cm-feat">Atendimento 24h ilimitado</div>
+        <div class="cm-feat">Clonagem de voz humanizada</div>
+        <div class="cm-feat">API e servidores inclusos</div>
+        <div class="cm-feat">Monitoramento contínuo</div>
+        <div class="cm-feat">Suporte direto sem fila</div>
+      </div>
+
+      <div class="cm-inv-cta">
+        <a href="https://wa.me/5563920013065?text=Ol%C3%A1!%20Gostaria%20de%20marcar%20um%20diagn%C3%B3stico" target="_blank" rel="noopener" onclick="closeCalc()" class="btn btn-p" style="font-size:.85rem;padding:13px 26px;text-decoration:none">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.549 4.122 1.51 5.858L.036 23.45a.75.75 0 00.918.918l5.594-1.474A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
+          Quero implementar a Lailla
+        </a>
+        <button onclick="calcTab(0)" class="btn" style="font-size:.78rem;padding:11px 18px;border:1px solid rgba(139,47,248,.2);background:transparent;color:var(--m);cursor:pointer;font-family:inherit">
+          ← Ajustar simulação
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══ CALCULATOR LOGIC ═══
+const calcScenarios=[
+  {ticket:'s0-ticket',att:'s0-att',conv:'s0-conv',days:'s0-days',rate:'s0-rate',sales:'s0-sales',rev:'s0-rev',delta:null},
+  {ticket:'s1-ticket',att:'s1-att',conv:'s1-conv',days:'s1-days',rate:'s1-rate',sales:'s1-sales',rev:'s1-rev',delta:null},
+  {ticket:'s2-ticket',att:'s2-att',conv:'s2-conv',days:'s2-days',rate:'s2-rate',sales:'s2-sales',rev:'s2-rev',delta:'s2-delta'},
+  {ticket:'s3-ticket',att:'s3-att',conv:'s3-conv',days:'s3-days',rate:'s3-rate',sales:'s3-sales',rev:'s3-rev',delta:'s3-delta'}
+];
+function fmt(n){return new Intl.NumberFormat('pt-BR').format(Math.round(n))}
+function fmtC(n){return 'R$'+fmt(n)}
+function calcGet(id){return parseFloat(document.getElementById(id).value)||0}
+function calcCompute(sc){
+  const ticket=calcGet(sc.ticket),att=calcGet(sc.att),conv=calcGet(sc.conv),days=calcGet(sc.days);
+  const sales=conv*days,revenue=sales*ticket,rate=att>0?conv/att*100:0;
+  return{sales,revenue,rate};
+}
+function calcUpdate(){
+  const results=calcScenarios.map(sc=>({sc,r:calcCompute(sc)}));
+  const rev0=results[0].r.revenue;
+  const rev2=results[2].r.revenue;
+  results.forEach(({sc,r})=>{
+    document.getElementById(sc.rate).textContent=r.rate.toFixed(1)+'%';
+    document.getElementById(sc.sales).textContent=Math.round(r.sales);
+    document.getElementById(sc.rev).textContent=fmtC(r.revenue);
+    if(sc.delta){
+      const diff=r.revenue-rev0;
+      document.getElementById(sc.delta).textContent=(diff>=0?'+':'-')+' '+fmtC(Math.abs(diff));
+    }
+  });
+  const ganho=Math.max(rev2-rev0,0);
+  const annual=rev2*12;
+  // Sim tab summary
+  document.getElementById('sum-loss').textContent=fmtC(ganho);
+  document.getElementById('sum-gain').textContent=fmtC(rev2);
+  document.getElementById('sum-annual').textContent=fmtC(annual);
+  // Inv tab
+  document.getElementById('inv-ganho').textContent='+'+ fmtC(ganho);
+  document.getElementById('inv-annual').textContent=fmtC(annual);
+  const lossSmEl=document.getElementById('inv-loss-sm');
+  if(lossSmEl) lossSmEl.textContent=fmtC(ganho);
+  // payback: R$3.497 / (ganho/26 working days)
+  const dailyGain=ganho/26;
+  const paybackDays=dailyGain>0?Math.ceil(3497/dailyGain):null;
+  document.getElementById('inv-payback').textContent=paybackDays?'~'+paybackDays+(paybackDays===1?' dia':' dias'):'—';
+  // ROI multiplier: annual gain / (setup + 12 months)
+  const annualCost=3497+1997*12;
+  const roiMult=ganho>0?(annual/annualCost):0;
+  const roiEl=document.getElementById('inv-roi-mult');
+  if(roiEl) roiEl.textContent=roiMult>=1?Math.round(roiMult)+'×':'—';
+  // equivalent closings
+  const ticket0=calcGet(calcScenarios[0].ticket)||1500;
+  const equivEl=document.getElementById('inv-equiv');
+  if(equivEl && ganho>0) equivEl.textContent='equivale a '+Math.round(ganho/ticket0)+' fechamentos recuperados por mês';
+  else if(equivEl) equivEl.textContent='';
+  // plano-proof stats
+  const ppGanho=document.getElementById('pp-ganho-mes');
+  const ppPayback=document.getElementById('pp-payback-stat');
+  if(ppGanho) ppGanho.textContent=ganho>0?'+'+fmtC(ganho):'+R$9.000';
+  if(ppPayback) ppPayback.textContent=paybackDays?'~'+paybackDays+(paybackDays===1?' dia':' dias'):'21 dias';
+  // update loss counter rate
+  const rev0daily=rev0/26;
+  window._ppLossPerSec=ganho>0?(ganho/26)/(8*3600):0;
+}
+let probInteracted = false;
+function probSetState(state, auto){
+  const steps = document.getElementById('prob-steps');
+  if(!steps) return;
+  // flash animation
+  steps.classList.add('switching');
+  setTimeout(()=>steps.classList.remove('switching'), 380);
+  steps.classList.remove('state-bad','state-good');
+  steps.classList.add('state-'+state);
+  // toggle button glow
+  const track = document.getElementById('pt-track');
+  if(track){ track.classList.remove('hint-bad','hint-good'); void track.offsetWidth; track.classList.add('hint-'+state); }
+  document.querySelectorAll('.pt-btn').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false');});
+  const btn = document.querySelector('.pt-'+state);
+  if(btn){btn.classList.add('active');btn.setAttribute('aria-pressed','true');}
+  if(!auto){
+    probInteracted = true;
+    const hint = document.getElementById('pt-hint');
+    if(hint) hint.classList.add('hidden');
+  }
+}
+/* auto-demo: cycle once when section enters view */
+(function(){
+  const section = document.getElementById('problema');
+  if(!section) return;
+  let demoDone = false;
+  const obs = new IntersectionObserver(entries=>{
+    if(entries[0].isIntersecting && !demoDone && !probInteracted){
+      demoDone = true;
+      setTimeout(()=>{ if(!probInteracted) probSetState('good', true); }, 800);
+      setTimeout(()=>{ if(!probInteracted) probSetState('bad', true);  }, 2000);
+    }
+  },{threshold:.35});
+  obs.observe(section);
+})();
+
+/* ── scroll blur: reveals as soon as 20% of section is visible ── */
+(function(){
+  let raf;
+  const sections=[...document.querySelectorAll('section')].filter(el=>el.id!=='hero');
+  function applyBlur(){
+    const vh = window.innerHeight;
+    sections.forEach(el=>{
+      const r = el.getBoundingClientRect();
+      const visible = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+      const ratio = visible / Math.min(r.height, vh);
+      // sharp when ≥20% visible, max 2.5px blur when entering/leaving
+      const blur = Math.max(0, (0.2 - ratio) / 0.2) * 2.5;
+      const opacity = 1 - Math.max(0, (0.15 - ratio) / 0.15) * 0.3;
+      el.style.filter = blur < 0.08 ? '' : `blur(${blur.toFixed(2)}px)`;
+      el.style.opacity = opacity > 0.98 ? '' : opacity.toFixed(2);
+    });
+  }
+  window.addEventListener('scroll', ()=>{
+    if(raf) return;
+    raf = requestAnimationFrame(()=>{ applyBlur(); raf=null; });
+  },{passive:true});
+  applyBlur();
+})();
+
+/* ── quiz → calculator flow ── */
+function openCalc(){
+  /* show pre-quiz instead of jumping straight to calculator */
+  const quiz = document.getElementById('quiz-overlay');
+  if(quiz){ quiz.classList.add('open'); document.body.style.overflow='hidden'; }
+}
+function closeQuiz(){
+  const quiz = document.getElementById('quiz-overlay');
+  if(quiz){ quiz.classList.remove('open'); document.body.style.overflow=''; }
+}
+function _openCalcDirect(){
+  calcUpdate();
+  document.getElementById('calc-modal').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function submitQuiz(){
+  const ticket = parseFloat(document.getElementById('q-ticket').value) || 1500;
+  const leads  = parseFloat(document.getElementById('q-leads').value)  || 20;
+  /* scale all 4 scenario columns with the user's numbers */
+  const scenarios = [
+    {i:0, attR:.5,  convR:.025},  /* sem automação: 50% atendidos, 2.5% convertem */
+    {i:1, attR:.85, convR:.05 },  /* parcial:       85% atendidos, 5% convertem */
+    {i:2, attR:1.0, convR:.10 },  /* lailla realista: todos atendidos, 10% */
+    {i:3, attR:1.2, convR:.15 },  /* lailla otimizado: recuperações incluídas, 15% */
+  ];
+  scenarios.forEach(({i,attR,convR})=>{
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
+    set('s'+i+'-ticket', ticket);
+    set('s'+i+'-cpd',    Math.round(leads));
+    set('s'+i+'-att',    Math.round(leads*attR));
+    set('s'+i+'-conv',   Math.max(.1, +(leads*convR).toFixed(1)));
+  });
+  calcUpdate();
+  /* store for loss counter */
+  const dailyLoss = Math.max(0, leads*0.025*ticket); /* scenario 0 unconverted */
+  window._ppLossPerSec = dailyLoss / (26*8*3600);
+  closeQuiz();
+  _openCalcDirect();
+}
+function closeCalc(){
+  document.getElementById('calc-modal').classList.remove('open');
+  document.body.style.overflow='';
+}
+function calcTab(idx){
+  document.querySelectorAll('.cm-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  document.getElementById('cm-sim').classList.toggle('active',idx===0);
+  document.getElementById('cm-inv').classList.toggle('active',idx===1);
+  if(idx===1) calcUpdate();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ closeCalc(); closeQuiz(); }
+});
+
+/* ── chart draw animation on plano-proof enter ── */
+(function(){
+  const block = document.getElementById('plano-proof-block');
+  if(!block) return;
+  let drawn = false;
+  new IntersectionObserver(entries=>{
+    if(entries[0].isIntersecting && !drawn){
+      drawn = true;
+      const line = block.querySelector('.pp-chart-line');
+      if(line) line.classList.add('drawn');
+    }
+  },{threshold:.3}).observe(block);
+})();
+/* ── chart draw animation on calc-hero enter ── */
+(function(){
+  const block = document.getElementById('calc-hero-block');
+  if(!block) return;
+  let drawn = false;
+  new IntersectionObserver(entries=>{
+    if(entries[0].isIntersecting && !drawn){
+      drawn = true;
+      const line = block.querySelector('.ch-chart-line');
+      if(line) line.classList.add('drawn');
+    }
+  },{threshold:.3}).observe(block);
+})();
+</script>
+</body>
+</html>
